@@ -414,12 +414,19 @@
     };
   }
 
-  // ── Canvas Overlay Renderer (Vẽ Zone, Box, Heatmap, Liquidity, AI Box, Pattern) ──
+  // ── Canvas Overlay Renderer (Vẽ Zone, Box, Heatmap, Liquidity, AI Box, Pattern, Radar Anim) ──
+  const MODE_THEMES = {
+    swing:    { hex: '#38bdf8', rgb: '56, 189, 248',  label: 'SWING' },
+    scalping: { hex: '#f59e0b', rgb: '245, 158, 11',  label: 'SCALPING' },
+    hybrid:   { hex: '#c084fc', rgb: '192, 132, 252', label: 'HYBRID' },
+    pattern:  { hex: '#10b981', rgb: '16, 185, 129',  label: 'MÔ HÌNH GIÁ' },
+  };
+
   function drawChartOverlay(ctx, width, height, state) {
     ctx.clearRect(0, 0, width, height);
     const {
       priceChart, candleSeries, candles, symbol, isLight,
-      activeLayers, vp, boxes, pivots, aiScan, aiScanVisible,
+      activeLayers, vp, boxes, pivots, aiScan, aiScanVisible, scanAnim,
     } = state;
 
     if (!priceChart || !candleSeries || !candles || !candles.length) return;
@@ -632,9 +639,35 @@
       const yEntry = p2y(aiScan.entry);
       const ySL = p2y(aiScan.sl);
       const yTP = p2y(aiScan.tp2 || aiScan.tp1);
+      const yTP1 = aiScan.tp1 ? p2y(aiScan.tp1) : null;
       if (yEntry !== null && ySL !== null && yTP !== null) {
-        const boxW = aiScan.mode === 'scalping' ? 115 : 155;
+        const animPhase = scanAnim ? scanAnim.phase : 'idle';
+        const animProg  = scanAnim && animPhase === 'revealing' ? Math.max(0, Math.min(1, scanAnim.progress ?? 1)) : 1;
+        const easeOut   = 1 - Math.pow(1 - animProg, 3);
+        const boxAlpha  = animPhase === 'revealing' ? Math.min(1, animProg * 1.8) : 1;
+        const theme     = MODE_THEMES[aiScan.mode] || MODE_THEMES.swing;
+
+        const boxW = aiScan.mode === 'scalping' ? 125 : 165;
         const boxX = Math.max(40, Math.min(plotRight - boxW - 16, (lastX || plotRight * 0.65) + 4));
+
+        // Pivot lock-on flash trong pha đầu reveal (0..0.55)
+        if (animPhase === 'revealing' && animProg < 0.55 && pivots && pivots.length) {
+          const fl = (1 - animProg / 0.55);
+          ctx.save();
+          pivots.slice(-8).forEach(pt => {
+            const px = t2x(pt.time), py = p2y(pt.price);
+            if (px === null || py === null || px < 0 || px > plotRight) return;
+            ctx.strokeStyle = `rgba(${theme.rgb}, ${(fl * 0.9).toFixed(2)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(px, py, 4 + (1 - fl) * 14, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.globalAlpha = boxAlpha;
 
         // Green TP rectangle
         const tpTop = Math.min(yEntry, yTP);
@@ -654,16 +687,76 @@
         ctx.lineWidth = 1.2;
         ctx.strokeRect(boxX, slTop, boxW, slH);
 
-        // Dashed curved projected path (Entry -> TP)
+        // Animated curved projected path (Entry -> TP) vẽ chạy mượt theo easeOut + mũi tên
+        const p0x = boxX + 8, p0y = yEntry;
+        const p1x = boxX + boxW * 0.42, p1y = (yEntry + yTP) * 0.5;
+        const p2x = boxX + boxW * 0.80, p2y_t = yTP;
+        const steps = 28;
+        const maxU = Math.max(0.05, easeOut);
+
         ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = isLight ? '#0f172a' : '#f8fafc';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = theme.hex;
+        ctx.shadowColor = theme.hex;
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
         ctx.beginPath();
-        ctx.moveTo(boxX + 6, yEntry);
-        ctx.quadraticCurveTo(boxX + boxW * 0.35, (yEntry + yTP) / 2, boxX + boxW * 0.72, yTP);
+        let tipX = p0x, tipY = p0y, prevX = p0x, prevY = p0y;
+        for (let k = 0; k <= steps; k++) {
+          const u = (k / steps) * maxU;
+          const inv = 1 - u;
+          const x = inv * inv * p0x + 2 * inv * u * p1x + u * u * p2x;
+          const y = inv * inv * p0y + 2 * inv * u * p1y + u * u * p2y_t;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          if (k === steps - 1) { prevX = x; prevY = y; }
+          if (k === steps) { tipX = x; tipY = y; }
+        }
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing arrowhead tại đầu đường dự phóng
+        const ang = Math.atan2(tipY - prevY, tipX - prevX);
+        const head = 8;
+        ctx.fillStyle = theme.hex;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - head * Math.cos(ang - 0.48), tipY - head * Math.sin(ang - 0.48));
+        ctx.lineTo(tipX - head * Math.cos(ang + 0.48), tipY - head * Math.sin(ang + 0.48));
+        ctx.closePath();
+        ctx.fill();
+
+        // Mốc TP1 trung gian nếu khác TP2
+        if (yTP1 !== null && Math.abs(yTP1 - yTP) > 10 && easeOut > 0.55) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(boxX, yTP1);
+          ctx.lineTo(boxX + boxW, yTP1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#6ee7b7';
+          ctx.textAlign = 'right';
+          ctx.fillText(`TP1 ${fmtPrice(aiScan.tp1, symbol)}`, boxX + boxW - 4, yTP1 - 3);
+        }
         ctx.restore();
+
+        // Vòng tròn nhịp thở (Entry Pulse) tại điểm Entry
+        if (scanAnim && (animPhase === 'revealing' || animPhase === 'pulse')) {
+          const pulseCycle = ((scanAnim.t || performance.now()) % 1200) / 1200;
+          ctx.save();
+          ctx.strokeStyle = `rgba(${theme.rgb}, ${(1 - pulseCycle).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p0x, p0y, 4 + pulseCycle * 15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = theme.hex;
+          ctx.beginPath();
+          ctx.arc(p0x, p0y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         // Pill helper
         const drawPill = (text, cx, cy, bg, border, fg) => {
@@ -684,7 +777,88 @@
         drawPill(`${aiScan.order_type || aiScan.direction} @ ${fmtPrice(aiScan.entry, symbol)}${rrStr}`, boxX + boxW / 2, yEntry, '#0f172a', '#22c55e', '#e2e8f0');
         drawPill(`TP @ ${fmtPrice(aiScan.tp2 || aiScan.tp1, symbol)}`, boxX + boxW / 2, yTP - (yTP < yEntry ? 12 : -12), '#064e3b', '#10b981', '#a7f3d0');
         drawPill(`SL @ ${fmtPrice(aiScan.sl, symbol)}`, boxX + boxW / 2, ySL + (ySL > yEntry ? 12 : -12), '#7f1d1d', '#ef4444', '#fecaca');
+        ctx.restore();
       }
+    }
+
+    // 6) HIỆU ỨNG RADAR LASER SWEEP (chạy mượt 60fps trong lúc chờ AI Scan)
+    if (scanAnim && scanAnim.phase === 'scanning') {
+      const theme = MODE_THEMES[scanAnim.mode] || MODE_THEMES.swing;
+      const nowMs = scanAnim.t || performance.now();
+      const period = 1600; // 1.6s mỗi lượt quét
+      const rawPhase = ((nowMs - (scanAnim.startTime || nowMs)) % (period * 2)) / period;
+      const posFrac = rawPhase <= 1 ? rawPhase : 2 - rawPhase; // ping-pong 0 -> 1 -> 0
+      const movingRight = rawPhase <= 1;
+      const beamX = Math.max(4, Math.min(plotRight - 4, posFrac * plotRight));
+      const trailW = 95;
+
+      ctx.save();
+      // Dải sáng gradient phía sau tia laser
+      const gStart = movingRight ? Math.max(0, beamX - trailW) : Math.min(plotRight, beamX + trailW);
+      const grad = ctx.createLinearGradient(gStart, 0, beamX, 0);
+      grad.addColorStop(0, `rgba(${theme.rgb}, 0)`);
+      grad.addColorStop(0.75, `rgba(${theme.rgb}, 0.14)`);
+      grad.addColorStop(1, `rgba(${theme.rgb}, 0.36)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(Math.min(gStart, beamX), 0, Math.abs(beamX - gStart), height);
+
+      // Tia laser chính phát sáng
+      ctx.strokeStyle = theme.hex;
+      ctx.shadowColor = theme.hex;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(beamX, 0);
+      ctx.lineTo(beamX, height);
+      ctx.stroke();
+
+      // Vạch lưới nhỏ dọc theo tia laser
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(${theme.rgb}, 0.55)`;
+      ctx.lineWidth = 1;
+      for (let y = 24; y < height - 20; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(beamX - 5, y);
+        ctx.lineTo(beamX + 5, y);
+        ctx.stroke();
+      }
+
+      // Chớp sáng Pivot mỗi khi tia laser đi ngang qua
+      if (pivots && pivots.length) {
+        pivots.slice(-14).forEach(pt => {
+          const px = t2x(pt.time), py = p2y(pt.price);
+          if (px === null || py === null || px < 0 || px > plotRight) return;
+          const dist = Math.abs(px - beamX);
+          if (dist < 55) {
+            const intensity = 1 - dist / 55;
+            ctx.strokeStyle = `rgba(${theme.rgb}, ${(intensity * 0.95).toFixed(2)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(px, py, 5 + (1 - intensity) * 10, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = theme.hex;
+            ctx.beginPath();
+            ctx.arc(px, py, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      // HUD trạng thái quét phía trên biểu đồ
+      const hudTxt = `📡 AI RADAR ĐANG QUÉT ${theme.label} · ${symbol}...`;
+      ctx.font = '700 11px "Space Grotesk", sans-serif';
+      const tw = ctx.measureText(hudTxt).width + 24;
+      const hx = Math.max(12, plotRight / 2 - tw / 2);
+      const hy = 14;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillRect(hx, hy, tw, 26);
+      ctx.strokeStyle = theme.hex;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(hx, hy, tw, 26);
+      ctx.fillStyle = theme.hex;
+      ctx.textAlign = 'center';
+      ctx.fillText(hudTxt, hx + tw / 2, hy + 17);
+      ctx.restore();
     }
   }
 

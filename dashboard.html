@@ -1320,6 +1320,10 @@ async function loadChart() {
 
 // ── AI SCANNER (SWING / SCALPING / HYBRID / MÔ HÌNH GIÁ) + AI VOICE ─────────
 async function runAiScan(mode) {
+  if (!window.ChartEngine) {
+    appendAiMessage('assistant', '⚠️ Thiếu file `js/chart-engine.js` trên web. Hãy upload file `js/chart-engine.js` lên GitHub rồi tải lại trang (Ctrl+F5).');
+    return;
+  }
   if (!lastCandles.length) {
     appendAiMessage('assistant', '⚠️ Chưa có dữ liệu nến để quét. Hãy chờ biểu đồ tải xong.');
     return;
@@ -1330,102 +1334,107 @@ async function runAiScan(mode) {
   btn.disabled = true;
   btn.innerHTML = '⏳ Đang quét AI...';
 
-  // Mở tab Hỏi AI bên phải để user thấy kết quả ngay
-  const aiTabBtn = document.querySelector('.rp-tab');
-  if (aiTabBtn && !aiTabBtn.classList.contains('active')) switchRightPane('ai', aiTabBtn);
-
-  const last = lastCandles[lastCandles.length - 1];
-  const atr  = ChartEngine.calcATR(lastCandles, 14);
-  const closes = lastCandles.map(c => c.close);
-  const lastValid = (arr) => {
-    if (!arr) return null;
-    for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined && !isNaN(arr[i])) return Number(arr[i].toFixed(4));
-    return null;
-  };
-  const setupM = ChartEngine.evaluateSetupMatrix(lastCandles, cachedVP, cachedVwapS, cachedVwapM, cachedVwapL, lastPrices, currentLabel);
-
-  const payload = {
-    mode,
-    symbol: currentLabel,
-    mt5_symbol: currentSymbol,
-    timeframe: currentTimeframe,
-    price: last.close,
-    atr: Number(atr.toFixed(4)),
-    vah: cachedVP ? Number(cachedVP.vah.toFixed(4)) : null,
-    poc: cachedVP ? Number(cachedVP.poc.toFixed(4)) : null,
-    val: cachedVP ? Number(cachedVP.val.toFixed(4)) : null,
-    supply: cachedVP ? `${cachedVP.supply.low.toFixed(2)}-${cachedVP.supply.high.toFixed(2)}` : null,
-    demand: cachedVP ? `${cachedVP.demand.low.toFixed(2)}-${cachedVP.demand.high.toFixed(2)}` : null,
-    vwap_short: lastValid(cachedVwapS?.vwap),
-    vwap_mid:   lastValid(cachedVwapM?.vwap),
-    vwap_long:  lastValid(cachedVwapL?.vwap),
-    rsi14:      lastValid(calcRSI(closes, 14)),
-    sma20:      lastValid(calcSMA(closes, 20)),
-    ema50:      lastValid(calcEMA(closes, 50)),
-    setup_score:      setupM ? setupM.score : null,
-    setup_conclusion: setupM ? setupM.conclusion : '',
-    setup_rules:      setupM ? setupM.rules : [],
-    trend: cachedVP ? (last.close >= cachedVP.poc ? 'BULLISH' : 'BEARISH') : 'SIDEWAY',
-    recent_candles: lastCandles.slice(-15),
-    pivots: cachedPivots.slice(-8),
-  };
-
-  let scanResult = null;
   try {
-    const res = await fetch(API_BASE + '/api/ai-scan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(40000),
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.entry && json.sl && (json.tp1 || json.tp2)) scanResult = json;
+    // Mở tab Hỏi AI bên phải để user thấy kết quả ngay
+    const aiTabBtn = document.querySelector('.rp-tab');
+    if (aiTabBtn && !aiTabBtn.classList.contains('active')) switchRightPane('ai', aiTabBtn);
+
+    const last = lastCandles[lastCandles.length - 1];
+    const atr  = ChartEngine.calcATR(lastCandles, 14);
+    const closes = lastCandles.map(c => c.close);
+    const lastValid = (arr) => {
+      if (!arr) return null;
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined && !isNaN(arr[i])) return Number(arr[i].toFixed(4));
+      return null;
+    };
+    const setupM = ChartEngine.evaluateSetupMatrix(lastCandles, cachedVP, cachedVwapS, cachedVwapM, cachedVwapL, lastPrices, currentLabel);
+
+    const payload = {
+      mode,
+      symbol: currentLabel,
+      mt5_symbol: currentSymbol,
+      timeframe: currentTimeframe,
+      price: last.close,
+      atr: Number(atr.toFixed(4)),
+      vah: cachedVP ? Number(cachedVP.vah.toFixed(4)) : null,
+      poc: cachedVP ? Number(cachedVP.poc.toFixed(4)) : null,
+      val: cachedVP ? Number(cachedVP.val.toFixed(4)) : null,
+      supply: cachedVP ? `${cachedVP.supply.low.toFixed(2)}-${cachedVP.supply.high.toFixed(2)}` : null,
+      demand: cachedVP ? `${cachedVP.demand.low.toFixed(2)}-${cachedVP.demand.high.toFixed(2)}` : null,
+      vwap_short: lastValid(cachedVwapS?.vwap),
+      vwap_mid:   lastValid(cachedVwapM?.vwap),
+      vwap_long:  lastValid(cachedVwapL?.vwap),
+      rsi14:      lastValid(calcRSI(closes, 14)),
+      sma20:      lastValid(calcSMA(closes, 20)),
+      ema50:      lastValid(calcEMA(closes, 50)),
+      setup_score:      setupM ? setupM.score : null,
+      setup_conclusion: setupM ? setupM.conclusion : '',
+      setup_rules:      setupM ? setupM.rules : [],
+      trend: cachedVP ? (last.close >= cachedVP.poc ? 'BULLISH' : 'BEARISH') : 'SIDEWAY',
+      recent_candles: lastCandles.slice(-15),
+      pivots: cachedPivots.slice(-8),
+    };
+
+    let scanResult = null;
+    try {
+      const res = await fetch(API_BASE + '/api/ai-scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(40000),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.entry && json.sl && (json.tp1 || json.tp2)) scanResult = json;
+      }
+    } catch (e) {
+      console.warn('ai-scan fallback:', e.message);
     }
-  } catch (e) {
-    console.warn('ai-scan fallback:', e.message);
+
+    // Fallback thông minh: tính vùng kỹ thuật thực từ nến
+    if (!scanResult) {
+      scanResult = ChartEngine.buildLocalScanFallback(mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
+      scanResult.source = 'local-fallback';
+    }
+
+    currentAiScan = scanResult;
+    aiScanVisible = true;
+    document.getElementById('btnScanEye').textContent = '👁';
+
+    // Status pill phía trên thanh dock
+    const f = (v) => ChartEngine.fmtPrice(v, currentLabel);
+    const modeLabel = { swing: 'SWING', scalping: 'SCALPING', hybrid: 'HYBRID', pattern: 'MÔ HÌNH GIÁ' }[mode] || mode.toUpperCase();
+    const confTag = scanResult.confidence ? ` · ${scanResult.confidence}%` : '';
+    const pillText = mode === 'pattern'
+      ? `${modeLabel} (${currentTimeframe}) · ${(scanResult.pattern_name || 'CHANNEL').toUpperCase()} · Biên ${f(scanResult.lower_bound)} – ${f(scanResult.upper_bound)}`
+      : `${modeLabel} ${currentTimeframe} · ${scanResult.order_type || scanResult.direction} ${f(scanResult.entry)} · SL ${f(scanResult.sl)} · TP ${f(scanResult.tp2 || scanResult.tp1)}${confTag}`;
+    document.getElementById('scanStatusText').textContent = pillText;
+    document.getElementById('scanStatusPill').classList.add('show');
+
+    // Vẽ lên biểu đồ
+    redrawOverlay();
+
+    // Xuất bài phân tích chi tiết vào khung AI Chat bên phải
+    const srcHeader = scanResult.source === 'deepseek-ai'
+      ? `🧠 **DeepSeek AI (${scanResult.model_used || 'chat'})**${scanResult.confidence ? ` · Độ tin cậy **${scanResult.confidence}%**` : ''}`
+      : `⚙ **Chế độ dự phòng kỹ thuật** _(chưa kết nối /api/ai-scan)_`;
+    const warnLine = scanResult.news_warning ? `\n⚠️ **Cảnh báo tin đỏ:** ${scanResult.news_warning}` : '';
+    appendAiMessage('assistant', `${srcHeader}${warnLine}\n\n${scanResult.analysis_text || pillText}`);
+
+    // Trừ 1 Point nếu backend có bật quản lý Point
+    spendPointForScan(`${modeLabel} ${currentLabel} ${currentTimeframe}`);
+
+    // Đọc AI Voice nếu đang bật
+    if (aiVoiceEnabled && scanResult.voice_summary) {
+      showAndSpeakVoice(`TRADING AI · ${modeLabel}`, scanResult.voice_summary);
+    }
+  } catch (err) {
+    console.error('runAiScan error:', err);
+    appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origLabel;
   }
-
-  // Fallback thông minh: tính vùng kỹ thuật thực từ nến
-  if (!scanResult) {
-    scanResult = ChartEngine.buildLocalScanFallback(mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
-    scanResult.source = 'local-fallback';
-  }
-
-  currentAiScan = scanResult;
-  aiScanVisible = true;
-  document.getElementById('btnScanEye').textContent = '👁';
-
-  // Status pill phía trên thanh dock
-  const f = (v) => ChartEngine.fmtPrice(v, currentLabel);
-  const modeLabel = { swing: 'SWING', scalping: 'SCALPING', hybrid: 'HYBRID', pattern: 'MÔ HÌNH GIÁ' }[mode] || mode.toUpperCase();
-  const confTag = scanResult.confidence ? ` · ${scanResult.confidence}%` : '';
-  const pillText = mode === 'pattern'
-    ? `${modeLabel} (${currentTimeframe}) · ${(scanResult.pattern_name || 'CHANNEL').toUpperCase()} · Biên ${f(scanResult.lower_bound)} – ${f(scanResult.upper_bound)}`
-    : `${modeLabel} ${currentTimeframe} · ${scanResult.order_type || scanResult.direction} ${f(scanResult.entry)} · SL ${f(scanResult.sl)} · TP ${f(scanResult.tp2 || scanResult.tp1)}${confTag}`;
-  document.getElementById('scanStatusText').textContent = pillText;
-  document.getElementById('scanStatusPill').classList.add('show');
-
-  // Vẽ lên biểu đồ
-  redrawOverlay();
-
-  // Xuất bài phân tích chi tiết vào khung AI Chat bên phải
-  const srcHeader = scanResult.source === 'deepseek-ai'
-    ? `🧠 **DeepSeek AI (${scanResult.model_used || 'reasoning'})**${scanResult.confidence ? ` · Độ tin cậy **${scanResult.confidence}%**` : ''}`
-    : `⚙ **Chế độ dự phòng kỹ thuật** _(chưa kết nối /api/ai-scan)_`;
-  const warnLine = scanResult.news_warning ? `\n⚠️ **Cảnh báo tin đỏ:** ${scanResult.news_warning}` : '';
-  appendAiMessage('assistant', `${srcHeader}${warnLine}\n\n${scanResult.analysis_text || pillText}`);
-
-  // Trừ 1 Point nếu backend có bật quản lý Point
-  spendPointForScan(`${modeLabel} ${currentLabel} ${currentTimeframe}`);
-
-  // Đọc AI Voice nếu đang bật
-  if (aiVoiceEnabled && scanResult.voice_summary) {
-    showAndSpeakVoice(`TRADING AI · ${modeLabel}`, scanResult.voice_summary);
-  }
-
-  btn.disabled = false;
-  btn.innerHTML = origLabel;
 }
 
 function getScanAccount() {

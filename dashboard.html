@@ -1628,10 +1628,17 @@ function speakVietnamese(text) {
         return;
       }
     }
-    // 2. Chrome Windows không có giọng vi-VN -> phát MP3 giọng tiếng Việt chuẩn từ /api/tts (không rơi về giọng tiếng Anh!)
+    // 2. Chrome Windows không có giọng vi-VN -> gọi /api/tts trả JSON base64 (đi qua Cloudflare Worker không bị hỏng byte nhị phân)
     const audioUrl = API_BASE + '/api/tts?text=' + encodeURIComponent(text);
-    currentVoiceAudio = new Audio(audioUrl);
-    currentVoiceAudio.play().catch(err => console.warn('TTS audio playback blocked:', err));
+    fetch(audioUrl)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d || !d.audio_b64) return;
+        stopAllVoice();
+        currentVoiceAudio = new Audio('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.audio_b64);
+        currentVoiceAudio.play().catch(err => console.warn('TTS audio playback blocked:', err));
+      })
+      .catch(err => console.warn('TTS fetch error:', err));
   } catch (e) {
     console.warn('speakVietnamese error:', e);
   }

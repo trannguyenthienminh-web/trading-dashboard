@@ -3,506 +3,511 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="google" content="notranslate">
-<meta http-equiv="Content-Language" content="vi">
-<title>Cổng Thành Viên — Trading AI</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Cá nhân &amp; Cổng Thành Viên — Trading AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:      #0a0b0e;
-  --surface: #111318;
-  --card:    #161820;
-  --border:  #1e2028;
-  --gold:    #f5c842;
-  --gold-dim:rgba(245,200,66,.08);
-  --gold-br: rgba(245,200,66,.2);
-  --text:    #e8eaf0;
-  --muted:   #6b7080;
-  --green:   #2ecc71;
-  --green-d: rgba(46,204,113,.1);
-  --green-b: rgba(46,204,113,.25);
-  --red:     #e74c3c;
-  --red-d:   rgba(231,76,60,.1);
-  --red-b:   rgba(231,76,60,.25);
-  --blue:    #3b9eff;
-  --blue-d:  rgba(59,158,255,.1);
-  --r:14px;
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;}
-a{color:inherit;text-decoration:none;}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070b14; --surface: #0f1624; --surface2: #151e30; --border: #1e293b;
+    --gold: #f5c842; --text: #e8eef8; --muted: #8b9bb4;
+    --green: #10b981; --red: #ef4444; --blue: #3b82f6; --purple: #a855f7; --orange: #f59e0b;
+  }
+  body.light-theme {
+    --bg: #f1f5f9; --surface: #ffffff; --surface2: #f8fafc; --border: #dbe2ea;
+    --gold: #d97706; --text: #0f172a; --muted: #64748b;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
 
-nav{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
-.nav-logo{font-weight:700;font-size:15px;}
-.nav-logo span{color:var(--gold);}
-.nav-back{font-size:13px;color:var(--muted);}
-.nav-back:hover{color:var(--text);}
-.nav-right{display:flex;align-items:center;gap:14px;}
+  nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 22px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
+  .nav-logo-mark {
+    width: 30px; height: 30px; background: var(--gold); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #0a0b0e;
+  }
+  .nav-links { display: flex; gap: 4px; overflow-x: auto; }
+  .nav-link { padding: 7px 13px; border-radius: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-weight: 600; }
+  .btn-theme { padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-size: 12px; }
 
-/* ══ LOGIN SCREEN ══ */
-#login-screen{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 54px);padding:20px;background:radial-gradient(ellipse at 50% 0%,rgba(245,200,66,.06) 0%,transparent 60%);}
-.login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px;width:100%;max-width:400px;}
-.login-icon{font-size:2.2rem;margin-bottom:12px;text-align:center;}
-.login-title{font-size:1.2rem;font-weight:700;margin-bottom:6px;text-align:center;}
-.login-sub{font-size:12px;color:var(--muted);margin-bottom:26px;text-align:center;line-height:1.6;}
-.field{margin-bottom:16px;}
-.field label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
-.field input{width:100%;padding:11px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;outline:none;transition:border-color .15s;}
-.field input:focus{border-color:var(--gold);}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:none;border-radius:9px;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;width:100%;}
-.btn-gold{background:var(--gold);color:#000;}
-.btn-gold:hover{opacity:.9;}
-.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
-.btn-outline:hover{border-color:rgba(255,255,255,.2);}
-.login-err{margin-top:12px;font-size:12px;color:var(--red);text-align:center;display:none;}
-.login-hint{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);text-align:center;line-height:1.7;}
+  .container { max-width: 1120px; margin: 0 auto; padding: 26px 20px 64px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
 
-/* ══ PORTAL SCREEN ══ */
-#portal-screen{display:none;max-width:720px;margin:0 auto;padding:28px 20px 60px;}
+  /* PROFILE HEADER */
+  .prof-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    border-top: 2px solid #2563eb;
+  }
+  .prof-left { display: flex; align-items: center; gap: 14px; }
+  .prof-avatar {
+    width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #06b6d4, #2563eb);
+    display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff;
+  }
+  .prof-name { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .role-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,0.16); color: #38bdf8; }
+  .prof-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .prof-actions { display: flex; gap: 8px; }
+  .btn-ghost {
+    padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2);
+    color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-primary {
+    padding: 9px 16px; border-radius: 9px; border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-green {
+    padding: 9px 16px; border-radius: 9px; border: none; background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
 
-/* Member card */
-.member-hero{background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(245,200,66,.02));border:1px solid var(--gold-br);border-radius:var(--r);padding:26px;margin-bottom:20px;}
-.mh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
-.mh-name{font-size:1.3rem;font-weight:700;}
-.mh-sub{font-size:12px;color:var(--muted);margin-top:2px;}
-.mh-badge{font-size:11px;font-weight:800;padding:5px 14px;border-radius:100px;letter-spacing:.03em;}
-.mh-badge.active{background:var(--green-d);color:var(--green);border:1px solid var(--green-b);}
-.mh-badge.expired{background:var(--red-d);color:var(--red);border:1px solid var(--red-b);}
-.mh-badge.pending{background:var(--gold-dim);color:var(--gold);border:1px solid var(--gold-br);}
-.mh-badge.revoked{background:rgba(107,112,128,.1);color:var(--muted);border:1px solid var(--border);}
+  /* LICENSE & TRIAL CARD */
+  .lic-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .lic-status { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: var(--gold); font-weight: 700; }
+  .lic-status.active { background: rgba(16,185,129,0.16); color: #34d399; }
+  .trial-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .inp {
+    flex: 1; min-width: 220px; padding: 10px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); font-size: 13px; font-family: inherit; outline: none;
+  }
+  .inp:focus { border-color: #38bdf8; }
 
-.mh-countdown{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
-.mh-days-num{font-family:'JetBrains Mono',monospace;font-size:2.2rem;font-weight:700;line-height:1;}
-.mh-days-label{font-size:11px;color:var(--muted);margin-top:4px;}
-.mh-exp-date{text-align:right;}
-.mh-exp-date .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
-.mh-exp-date .v{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;}
+  /* 4 KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .kpi-card.gold   { border-color: rgba(245,200,66,0.35); }
+  .kpi-card.purple { border-color: rgba(168,85,247,0.35); }
+  .kpi-card.green  { border-color: rgba(16,185,129,0.35); }
+  .kpi-card.blue   { border-color: rgba(59,130,246,0.35); }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); }
+  .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi-val { font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .kpi-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
 
-/* Info grid */
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
-.info-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
-.info-card .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
-.info-card .v{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;word-break:break-all;}
-.info-card .v.copyable{cursor:pointer;display:flex;align-items:center;gap:6px;}
-.info-card .v.copyable:hover{color:var(--gold);}
+  /* REFERRAL 2-COL */
+  .ref-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  .ref-box { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .ref-code {
+    padding: 9px 14px; border-radius: 9px; background: var(--surface2); border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; color: #38bdf8;
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  }
 
-/* Actions */
-.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
-.action-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s;}
-.action-card:hover{border-color:rgba(245,200,66,.3);}
-.action-icon{font-size:1.6rem;margin-bottom:8px;}
-.action-title{font-size:13px;font-weight:700;margin-bottom:3px;}
-.action-desc{font-size:11px;color:var(--muted);}
+  /* POINT TOP-UP VIETQR */
+  .topup-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-top: 14px; }
+  .pkg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .pkg-item {
+    padding: 13px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2);
+    cursor: pointer; transition: all .15s; position: relative;
+  }
+  .pkg-item:hover { border-color: var(--gold); }
+  .pkg-item.active { border-color: var(--gold); background: rgba(245,200,66,0.1); box-shadow: 0 0 0 1px var(--gold); }
+  .pkg-usd { font-size: 17px; font-weight: 700; }
+  .pkg-pt  { font-size: 12px; font-weight: 700; color: var(--gold); margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+  .pkg-vnd { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .pkg-bonus {
+    position: absolute; top: 8px; right: 8px; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #34d399;
+  }
+  .summary-rows {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; margin-bottom: 14px;
+  }
+  .s-row { display: flex; justify-content: space-between; }
+  .btn-orange {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; font-weight: 700; font-size: 13.5px;
+    cursor: pointer; font-family: inherit;
+  }
+  .qr-panel {
+    border: 1px dashed var(--border); border-radius: 14px; background: var(--surface2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 22px; text-align: center; gap: 10px; min-height: 290px;
+  }
+  .qr-panel img { width: 200px; height: 200px; border-radius: 10px; background: #fff; padding: 8px; }
 
-/* Renew section */
-.renew-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px;}
-.renew-box.urgent{border-color:rgba(231,76,60,.3);background:rgba(231,76,60,.03);}
-.renew-title{font-size:14px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
-.renew-text{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:16px;}
-.renew-payment{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:14px;font-size:12px;line-height:2;}
-.renew-payment strong{color:var(--gold);}
-.renew-actions{display:flex;gap:10px;flex-wrap:wrap;}
-.renew-actions .btn{width:auto;flex:1;min-width:160px;}
+  /* HISTORY */
+  .tx-tabs { display: flex; gap: 6px; }
+  .tx-tab { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .tx-tab.active { background: #2563eb; color: #fff; border-color: transparent; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+  th { text-align: left; padding: 9px 10px; color: var(--muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; }
 
-/* Overall performance */
-.perf-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:20px;}
-.perf-title{font-size:13px;font-weight:700;margin-bottom:14px;}
-.perf-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.perf-item{text-align:center;}
-.perf-val{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;}
-.perf-val.gold{color:var(--gold);}
-.perf-val.green{color:var(--green);}
-.perf-label{font-size:10px;color:var(--muted);margin-top:4px;}
-
-.logout-link{text-align:center;margin-top:10px;}
-.logout-link a{font-size:12px;color:var(--muted);}
-.logout-link a:hover{color:var(--red);}
-
-/* Toast */
-#toast{position:fixed;bottom:24px;right:24px;left:24px;max-width:340px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;font-weight:600;z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none;text-align:center;}
-#toast.show{opacity:1;transform:translateY(0);}
-#toast.ok{border-color:var(--green-b);color:var(--green);}
-#toast.err{border-color:var(--red-b);color:var(--red);}
-
-.loading{padding:40px;text-align:center;color:var(--muted);font-size:13px;}
-.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px;}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-/* ── LANGUAGE SWITCHER (đồng bộ với dashboard.html) ── */
-.lang-switcher { position: relative; display: inline-block; }
-.lang-switcher__toggle {
-  display: flex; align-items: center; gap: 6px;
-  padding: 6px 12px;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--text);
-  cursor: pointer; font-size: 12px;
-  font-family: 'Space Grotesk', sans-serif;
-  transition: background 0.15s ease;
-}
-.lang-switcher__toggle:hover { background: rgba(255,255,255,0.08); }
-.lang-switcher__code { font-weight: 600; letter-spacing: 0.5px; }
-.lang-switcher__menu {
-  position: absolute; top: calc(100% + 6px); right: 0;
-  min-width: 150px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px; padding: 6px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  opacity: 0; visibility: hidden; transform: translateY(-4px);
-  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-  z-index: 200;
-}
-.lang-switcher__menu.open { opacity: 1; visibility: visible; transform: translateY(0); }
-.lang-switcher__option {
-  display: flex; align-items: center; gap: 8px;
-  padding: 7px 9px; border-radius: 5px;
-  color: var(--text); font-size: 12px;
-  transition: background 0.12s ease;
-}
-.lang-switcher__option:hover { background: rgba(255,255,255,0.06); }
-.lang-switcher__option.active { background: rgba(245,200,66,0.1); color: var(--gold); font-weight: 600; }
-
-@media(max-width:520px){
-  .info-grid,.action-grid{grid-template-columns:1fr;}
-  .mh-top{flex-direction:column;align-items:flex-start;}
-  .perf-row{grid-template-columns:1fr;gap:14px;}
-}
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; padding: 10px 16px; border-radius: 10px;
+    background: #10b981; color: #052e16; font-weight: 700; font-size: 13px; display: none; z-index: 400;
+  }
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .ref-grid, .topup-grid { grid-template-columns: 1fr; }
+    .pkg-grid { grid-template-columns: repeat(2, 1fr); }
+  }
 </style>
 </head>
 <body>
-
 <nav>
-  <div class="nav-logo">Trading<span>AI</span> <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:6px;" data-i18n="member_portal.nav_title">Cổng Thành Viên</span></div>
-  <div class="nav-right">
-    <div class="lang-switcher">
-      <button class="lang-switcher__toggle" id="langToggle" aria-label="Chọn ngôn ngữ / Select language">
-        <span class="lang-switcher__code" id="currentCode">VI</span>
-        <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      </button>
-      <div class="lang-switcher__menu" id="langMenu">
-        <a href="#" class="lang-switcher__option" data-lang-option="vi">Tiếng Việt</a>
-        <a href="#" class="lang-switcher__option" data-lang-option="en">English</a>
-      </div>
-    </div>
-    <a href="index.html" class="nav-back" data-i18n="member_portal.nav_home">← Trang chủ</a>
+  <a href="dashboard.html" class="nav-logo"><div class="nav-logo-mark">AI</div><span>Trading AI</span></a>
+  <div class="nav-links">
+    <a class="nav-link" href="dashboard.html">📈 Công cụ</a>
+    <a class="nav-link" href="courses.html">🎓 Tài liệu</a>
+    <a class="nav-link" href="tests.html">📝 Bài test</a>
+    <a class="nav-link" href="news.html">📰 Tin tức</a>
+    <a class="nav-link active" href="member-portal.html">👤 Cá nhân</a>
   </div>
+  <button class="btn-theme" id="themeBtn" onclick="toggleTheme()">☀️ Sáng</button>
 </nav>
 
-<!-- LOGIN SCREEN -->
-<div id="login-screen">
-  <div class="login-box">
-    <div class="login-icon">🔐</div>
-    <div class="login-title" data-i18n="member_portal.login_title">Đăng nhập Cổng Thành Viên</div>
-    <div class="login-sub" data-i18n="member_portal.login_sub">Nhập Account ID và License Key để xem thông tin license, gia hạn, và theo dõi hiệu suất.</div>
-
-    <div class="field">
-      <label data-i18n="member_portal.label_account">Account ID (MT5)</label>
-      <input type="text" id="l-account" placeholder="Ví dụ: 12345678" inputmode="numeric" onkeydown="if(event.key==='Enter')document.getElementById('l-key').focus()">
+<div class="container">
+  <!-- PROFILE HEADER -->
+  <div class="card prof-head">
+    <div class="prof-left">
+      <div class="prof-avatar" id="profAvatar">T</div>
+      <div>
+        <div class="prof-name"><span id="profName">Thành viên Trading AI</span> <span class="role-badge">THÀNH VIÊN</span></div>
+        <div class="prof-sub" id="profSub">Đăng nhập Account MT5 &amp; License Key bên dưới để đồng bộ dữ liệu thực tế</div>
+      </div>
     </div>
-    <div class="field">
-      <label data-i18n="member_portal.label_key">License Key</label>
-      <input type="text" id="l-key" placeholder="SGR-XXXX-XXXX-XXXX" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')doLogin()">
-    </div>
-
-    <button class="btn btn-gold" onclick="doLogin()" id="login-btn" data-i18n="member_portal.btn_login">🔓 Đăng nhập</button>
-    <div class="login-err" id="login-err"></div>
-
-    <div class="login-hint" data-i18n-html="member_portal.login_hint">
-      Chưa có License Key? <a href="register.html" style="color:var(--gold)">Đăng ký EA SmartGold</a> hoặc key được gửi tự động qua Telegram sau khi thanh toán.
+    <div class="prof-actions">
+      <button class="btn-ghost" onclick="toggleLicenseLogin()">🔐 Đăng nhập License</button>
+      <button class="btn-ghost" onclick="location.reload()">↻ Làm mới</button>
     </div>
   </div>
-</div>
 
-<!-- PORTAL SCREEN -->
-<div id="portal-screen">
-  <div id="portal-content">
-    <div class="loading"><span class="spinner"></span>Đang tải...</div>
+  <!-- LICENSE KEY LOGIN / SYNC DRAWER -->
+  <div class="card" id="licenseLoginBox" style="display:none;">
+    <div style="font-size:14px;font-weight:700;margin-bottom:10px;">🔐 Đồng bộ License Key SmartGold EA</div>
+    <div class="trial-row">
+      <input class="inp" id="lAccount" placeholder="Account MT5 (VD: 12345678)" inputmode="numeric" />
+      <input class="inp" id="lKey" placeholder="License Key (VD: SGR-XXXX-XXXX-XXXX)" style="text-transform:uppercase" />
+      <button class="btn-primary" onclick="doMemberLogin()">Xác thực License</button>
+    </div>
+    <div id="lErr" style="color:var(--red);font-size:12px;margin-top:8px;"></div>
   </div>
-</div>
 
-<div id="toast"></div>
-
-<script src="/js/i18n.js" defer></script>
-<script>
-  // Toggle dropdown ngôn ngữ (đồng bộ với dashboard.html)
-  (function () {
-    document.addEventListener('DOMContentLoaded', () => {
-      const toggle = document.getElementById('langToggle');
-      const menu = document.getElementById('langMenu');
-      const codeEl = document.getElementById('currentCode');
-      const CODES = { vi: 'VI', en: 'EN' };
-
-      function syncToggleDisplay() {
-        const lang = window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'vi';
-        codeEl.textContent = CODES[lang];
-      }
-
-      toggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        menu.classList.toggle('open');
-      });
-      document.addEventListener('click', () => menu.classList.remove('open'));
-      document.querySelectorAll('[data-lang-option]').forEach((opt) => {
-        opt.addEventListener('click', () => {
-          menu.classList.remove('open');
-          setTimeout(() => {
-            syncToggleDisplay();
-            // Nếu member đã đăng nhập, vẽ lại Portal để áp dụng ngôn ngữ cho nội dung động
-            if (MEMBER) renderPortal();
-          }, 50);
-        });
-      });
-      setTimeout(syncToggleDisplay, 150);
-    });
-  })();
-
-  function curLang() {
-    return (window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : null)
-      || localStorage.getItem('thienminhgold_lang') || 'vi';
-  }
-</script>
-<script>
-const API = 'https://trading-proxy.trannguyenthienminh.workers.dev';
-let MEMBER = null;
-
-// ─── LOGIN ───────────────────────────────────────────────
-async function doLogin() {
-  const account = document.getElementById('l-account').value.trim();
-  const key     = document.getElementById('l-key').value.trim().toUpperCase();
-  const errBox  = document.getElementById('login-err');
-  const btn     = document.getElementById('login-btn');
-  errBox.style.display = 'none';
-
-  if (!account || !key) {
-    errBox.textContent = '⚠️ Vui lòng nhập đầy đủ Account ID và License Key';
-    errBox.style.display = 'block';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = '⏳ Đang kiểm tra...';
-
-  try {
-    const res  = await fetch(API + '/api/member/login', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ account, license_key: key })
-    });
-    const data = await res.json();
-
-    if (!data.success) {
-      errBox.textContent = '❌ ' + (data.error || 'Đăng nhập thất bại');
-      errBox.style.display = 'block';
-      btn.disabled = false;
-      btn.textContent = '🔓 Đăng nhập';
-      return;
-    }
-
-    MEMBER = data.member;
-    sessionStorage.setItem('member_data', JSON.stringify(MEMBER));
-    showPortal();
-  } catch(e) {
-    errBox.textContent = '⚠️ Không kết nối được server. Thử lại sau.';
-    errBox.style.display = 'block';
-    btn.disabled = false;
-    btn.textContent = '🔓 Đăng nhập';
-  }
-}
-
-function logout() {
-  sessionStorage.removeItem('member_data');
-  MEMBER = null;
-  document.getElementById('portal-screen').style.display = 'none';
-  document.getElementById('login-screen').style.display = 'flex';
-}
-
-// ─── PORTAL RENDER ───────────────────────────────────────
-function showPortal() {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('portal-screen').style.display = 'block';
-  renderPortal();
-  loadOverallPerformance();
-}
-
-function statusInfo(status) {
-  const isEn = curLang() === 'en';
-  const map = isEn ? {
-    active:  {cls:'active',  label:'✅ ACTIVE'},
-    pending: {cls:'pending', label:'⏳ PENDING'},
-    expired: {cls:'expired', label:'⌛ EXPIRED'},
-    revoked: {cls:'revoked', label:'🔒 REVOKED'},
-  } : {
-    active:  {cls:'active',  label:'✅ ĐANG HOẠT ĐỘNG'},
-    pending: {cls:'pending', label:'⏳ CHỜ DUYỆT'},
-    expired: {cls:'expired', label:'⌛ ĐÃ HẾT HẠN'},
-    revoked: {cls:'revoked', label:'🔒 ĐÃ THU HỒI'},
-  };
-  return map[status] || {cls:'pending', label:status};
-}
-
-function renderPortal() {
-  const m = MEMBER;
-  const isEn = curLang() === 'en';
-  const st = statusInfo(m.status);
-  const isIB = m.plan === 'ib';
-
-  let daysBlock = '';
-  if (isIB && !m.expires_at) {
-    daysBlock = `
-    <div class="mh-countdown">
+  <!-- LICENSE & 3-DAY TRIAL ACTIVATION -->
+  <div class="card">
+    <div class="lic-top">
       <div>
-        <div class="mh-days-num" style="color:var(--gold)">∞</div>
-        <div class="mh-days-label">${isEn ? 'Perpetual license (IB plan)' : 'License vĩnh viễn (gói IB)'}</div>
-      </div>
-    </div>`;
-  } else if (m.days_remaining !== null) {
-    const days = m.days_remaining;
-    const color = days <= 3 ? 'var(--red)' : days <= 7 ? 'var(--gold)' : 'var(--green)';
-    const daysLabel = days >= 0 ? (isEn ? 'days remaining' : 'ngày còn lại') : (isEn ? 'expired' : 'đã hết hạn');
-    daysBlock = `
-    <div class="mh-countdown">
-      <div>
-        <div class="mh-days-num" style="color:${color}">${days >= 0 ? days : 0}</div>
-        <div class="mh-days-label">${daysLabel}</div>
-      </div>
-      <div class="mh-exp-date">
-        <div class="l">${isEn ? 'Expiry Date' : 'Ngày hết hạn'}</div>
-        <div class="v">${m.expires_at}</div>
-      </div>
-    </div>`;
-  }
-
-  const needsRenew = m.status === 'expired' || (m.days_remaining !== null && m.days_remaining <= 7);
-
-  const renewSection = (needsRenew && m.status !== 'revoked') ? `
-  <div class="renew-box ${m.status==='expired' ? 'urgent' : ''}">
-    <div class="renew-title">${m.status==='expired' ? '🚨' : '⏰'} ${
-      m.status==='expired'
-        ? (isEn ? 'License Expired' : 'License đã hết hạn')
-        : (isEn ? 'Expiring Soon — Renew Now' : 'Sắp hết hạn — Gia hạn ngay')
-    }</div>
-    <div class="renew-text">
-      ${isEn
-        ? 'Transfer using the details below, then click "Send Renewal Request" — Admin will confirm and activate as soon as possible.'
-        : 'Chuyển khoản theo thông tin bên dưới, sau đó bấm "Gửi yêu cầu gia hạn" — Admin sẽ xác nhận và kích hoạt trong thời gian sớm nhất.'}
-    </div>
-    <div class="renew-payment">
-      🏦 ${isEn ? 'Bank' : 'Ngân hàng'}: <strong>VPBank</strong><br>
-      💳 ${isEn ? 'Account No.' : 'Số TK'}: <strong>138490319</strong> — Tran Nguyen Thien Minh<br>
-      📝 ${isEn ? 'Transfer Note' : 'Nội dung CK'}: <strong>SGREA ${m.account} 01 thang</strong>
-    </div>
-    <div class="renew-actions">
-      <button class="btn btn-gold" onclick="sendRenewRequest()">📤 ${isEn ? 'Send Renewal Request' : 'Gửi yêu cầu gia hạn'}</button>
-      <a href="https://t.me/trannguyenthienminh" target="_blank" rel="noopener" class="btn btn-outline">✈ ${isEn ? 'Message Admin Directly' : 'Nhắn Admin trực tiếp'}</a>
-    </div>
-  </div>` : '';
-
-  document.getElementById('portal-content').innerHTML = `
-    <div class="member-hero">
-      <div class="mh-top">
-        <div>
-          <div class="mh-name">👋 ${isEn ? 'Hello' : 'Xin chào'}, ${m.name}</div>
-          <div class="mh-sub">${isIB ? (isEn?'⭐ IB Free Plan':'⭐ Gói IB Free') : (isEn?'💳 Rental Plan':'💳 Gói Rental')} · Account ${m.account}</div>
+        <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;">
+          🔑 License Key SmartGold EA &amp; Công cụ Trading AI
+          <span class="lic-status" id="licBadge">Chưa liên kết Key</span>
         </div>
-        <span class="mh-badge ${st.cls}">${st.label}</span>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="licExpiry">Hạn dùng: Chưa kích hoạt · Có thể dùng thử 3 ngày miễn phí</div>
       </div>
-      ${daysBlock}
+      <a href="register.html" target="_blank" class="btn-primary">🛒 Mua công cụ &amp; Nhận Mã kích hoạt</a>
     </div>
+    <div style="font-size:12.5px;color:var(--muted);">Sau khi thanh toán hoặc đăng ký IB, hệ thống sẽ tự động cấp <strong>License Key</strong> qua Telegram và đồng bộ hạn sử dụng trực tiếp tại đây.</div>
+    <div class="trial-row">
+      <input class="inp" id="trialInput" placeholder="Nhập Account MT5 hoặc Username Telegram để kích hoạt dùng thử 3 ngày..." />
+      <button class="btn-green" onclick="activateTrial()">✨ Nhận Mã Dùng Thử 3 Ngày (Miễn phí)</button>
+    </div>
+  </div>
 
-    ${renewSection}
+  <!-- 4 KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card gold">
+      <div class="kpi-top"><span class="kpi-lbl">🪙 Số dư điểm Point</span><span class="kpi-tag">POINT</span></div>
+      <div class="kpi-val" style="color:var(--gold)" id="kpiPoint">25 Point</div>
+      <div class="kpi-foot"><span>0.1 USD = 1 Point</span><a href="#topupSection" style="color:var(--gold);font-weight:700;">Nạp Point ↓</a></div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-top"><span class="kpi-lbl">👛 Số dư ví hoa hồng</span><span class="kpi-tag">VÍ HOA HỒNG</span></div>
+      <div class="kpi-val" style="color:#c084fc">0 VNĐ</div>
+      <div class="kpi-foot"><span>Tự động cộng khi F1 nạp Point / thuê EA</span></div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-top"><span class="kpi-lbl">📈 Doanh số F1 tích lũy</span><span class="kpi-tag">0 F1</span></div>
+      <div class="kpi-val" style="color:var(--green)">0 VNĐ</div>
+      <div class="kpi-foot"><span>Tổng doanh số từ user bạn giới thiệu</span></div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-top"><span class="kpi-lbl">🗓 Chi tiêu tháng này</span><span class="kpi-tag">THÁNG NÀY</span></div>
+      <div class="kpi-val" style="color:#60a5fa">0 VNĐ</div>
+      <div class="kpi-foot"><span>Phát sinh từ đầu tháng đến hiện tại</span></div>
+    </div>
+  </div>
 
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="l">${isEn ? 'Broker' : 'Broker'}</div>
-        <div class="v">${m.broker || 'CXM Direct'}</div>
+  <!-- REFERRAL & IB -->
+  <div class="ref-grid">
+    <div class="card">
+      <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">🔗 Mã &amp; Link giới thiệu của bạn</div>
+      <div style="font-size:12px;color:var(--muted);">Chia sẻ mã hoặc đường link dưới đây để mời bạn bè tham gia Trading AI &amp; nhận hoa hồng IB tự động.</div>
+      <div class="ref-box">
+        <div class="ref-code" onclick="copyText(document.getElementById('refCode').textContent)">
+          <span id="refCode">TAI88PRO</span> 📋
+        </div>
+        <input class="inp" id="refLink" readonly value="https://trading-dashboard-phi-nine.vercel.app/register.html?ref=TAI88PRO" style="font-size:12px;" />
+        <button class="btn-primary" onclick="copyText(document.getElementById('refLink').value)">Sao chép Link</button>
       </div>
-      <div class="info-card">
-        <div class="l">Telegram</div>
-        <div class="v">${m.telegram ? '@'+m.telegram : '—'}</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">🎚 Chính sách hoa hồng IB</div>
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.6;">
+        Mở tài khoản dưới link IB hoặc giới thiệu khách thuê EA SmartGold nhận <strong style="color:var(--gold)">miễn phí License vĩnh viễn</strong> hoặc chia sẻ hoa hồng trực tiếp theo bậc.
       </div>
-      <div class="info-card" style="grid-column:1/-1">
-        <div class="l">License Key</div>
-        <div class="v copyable" onclick="copyKey('${m.license_key}')">🔑 ${m.license_key} <span style="margin-left:auto;font-size:11px;color:var(--muted)">📋 ${isEn?'copy':'copy'}</span></div>
+      <div style="margin-top:10px;"><a href="register.html" target="_blank" style="color:#38bdf8;font-size:12.5px;font-weight:700;">Đăng ký đối tác IB →</a></div>
+    </div>
+  </div>
+
+  <!-- POINT TOP-UP VIETQR -->
+  <div class="card" id="topupSection">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-weight:700;font-size:15.5px;">📲 Nạp Point bằng chuyển khoản QR (VNĐ)</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Đơn giá cố định <strong>0.1 USD = 1 Point</strong> · Quy đổi tự động sang VNĐ (1 USD = 25.500 đ) và tự sinh mã VietQR.</div>
+      </div>
+      <span class="role-badge">0.1 USD / Point</span>
+    </div>
+
+    <div class="topup-grid">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;">Chọn gói nạp Point (Tặng thêm đến +15% Point)</div>
+        <div class="pkg-grid" id="pkgGrid"></div>
+        <div class="summary-rows">
+          <div class="s-row"><span style="color:var(--muted)">Gói đã chọn</span><strong id="sumPkg">Gói $10</strong></div>
+          <div class="s-row"><span style="color:var(--muted)">Tổng Point nhận được</span><strong style="color:var(--gold)" id="sumPt">+100 Point</strong></div>
+          <div class="s-row"><span style="color:var(--muted)">Tỷ giá áp dụng</span><span>1 USD = 25.500 đ</span></div>
+          <div class="s-row"><span style="color:var(--muted)">Số tiền chuyển khoản (VNĐ)</span><strong style="color:var(--green);font-size:15px;" id="sumVnd">255.000 đ</strong></div>
+        </div>
+        <button class="btn-orange" id="btnGenQr" onclick="generateQr()">📲 Tạo mã QR nạp gói $10 (255.000 đ) →</button>
+      </div>
+
+      <div class="qr-panel" id="qrPanel">
+        <div style="font-size:32px;opacity:.7;">📲</div>
+        <div style="font-weight:700;">Mã VietQR sẽ hiển thị tại đây</div>
+        <div style="font-size:12px;color:var(--muted);max-width:260px;">Chọn gói Point bên trái rồi bấm <strong>Tạo mã QR</strong> để quét chuyển khoản nhanh bằng ứng dụng ngân hàng.</div>
       </div>
     </div>
+  </div>
 
-    <div class="action-grid">
-      <a href="journal.html" class="action-card">
-        <div class="action-icon">📖</div>
-        <div class="action-title">${isEn ? 'Trade Journal' : 'Trade Journal'}</div>
-        <div class="action-desc">${isEn ? 'See why AI entered each trade' : 'Xem lý do AI vào lệnh'}</div>
-      </a>
-      <a href="analytics.html" class="action-card">
-        <div class="action-icon">📊</div>
-        <div class="action-title">Performance</div>
-        <div class="action-desc">${isEn ? 'System win rate statistics' : 'Thống kê win rate hệ thống'}</div>
-      </a>
+  <!-- TRANSACTION HISTORY -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-weight:700;font-size:15px;">🧾 Lịch sử nạp Point &amp; Đơn mua công cụ</div>
+        <div style="font-size:12px;color:var(--muted);">Hiển thị toàn bộ giao dịch nạp Point và đăng ký License của bạn.</div>
+      </div>
+      <div class="tx-tabs">
+        <button class="tx-tab active" onclick="filterTx('all', this)">Tất cả</button>
+        <button class="tx-tab" onclick="filterTx('point', this)">Nạp Point</button>
+        <button class="tx-tab" onclick="filterTx('license', this)">Mua công cụ</button>
+      </div>
     </div>
+    <table>
+      <thead><tr><th>Thời gian</th><th>Loại</th><th>Nội dung</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+      <tbody id="txBody"></tbody>
+    </table>
+  </div>
+</div>
 
-    <div class="perf-panel" id="perf-panel" style="display:none;">
-      <div class="perf-title">📈 ${isEn ? 'Overall System Performance' : 'Hiệu suất hệ thống tổng quan'}</div>
-      <div class="perf-row" id="perf-row"></div>
-    </div>
+<div class="toast" id="toast"></div>
 
-    <div class="logout-link">
-      <a href="#" onclick="logout();return false;">🚪 ${isEn ? 'Logout' : 'Đăng xuất'}</a>
-    </div>
-  `;
+<script>
+const API_BASE = localStorage.getItem('apiBase') || 'https://trading-proxy.trannguyenthienminh.workers.dev';
+const RATE_VND = 25500;
+const PACKAGES = [
+  { usd: 10,  pt: 100,  bonus: '' },
+  { usd: 20,  pt: 206,  bonus: '+3%' },
+  { usd: 50,  pt: 525,  bonus: '+5%' },
+  { usd: 100, pt: 1100, bonus: '+10%' },
+  { usd: 200, pt: 2260, bonus: '+13%' },
+  { usd: 500, pt: 5750, bonus: '+15%' },
+];
+let selectedPkg = PACKAGES[0];
+let txList = JSON.parse(localStorage.getItem('txHistory') || '[]');
+let txFilter = 'all';
+
+function applyTheme() {
+  const light = localStorage.getItem('theme') === 'light';
+  document.body.classList.toggle('light-theme', light);
+  document.getElementById('themeBtn').textContent = light ? '🌙 Tối' : '☀️ Sáng';
+}
+function toggleTheme() {
+  localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'dark' : 'light');
+  applyTheme();
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2600);
+}
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(() => toast('📋 Đã sao chép: ' + txt));
 }
 
-async function loadOverallPerformance() {
-  try {
-    const res  = await fetch(API + '/api/analytics', {signal: AbortSignal.timeout(10000)});
-    const data = await res.json();
-    if (data.error) return;
-    const ov = data.overview;
-    document.getElementById('perf-row').innerHTML = `
-      <div class="perf-item"><div class="perf-val gold">${ov.winrate}%</div><div class="perf-label">Win Rate</div></div>
-      <div class="perf-item"><div class="perf-val green">${ov.total_pnl>=0?'+':''}${ov.total_pnl}</div><div class="perf-label">${curLang()==='en'?'Total Pip':'Tổng Pip'}</div></div>
-      <div class="perf-item"><div class="perf-val">1:${ov.avg_rr}</div><div class="perf-label">Avg R:R</div></div>
-    `;
-    document.getElementById('perf-panel').style.display = 'block';
-  } catch(e) { /* silent fail, không quan trọng */ }
+function currentAccountId() {
+  const lic = JSON.parse(localStorage.getItem('memberLicense') || 'null');
+  if (lic && lic.account) return String(lic.account).toUpperCase();
+  const u = sessionStorage.getItem('user') || localStorage.getItem('memberName') || 'GUEST';
+  return u.toUpperCase().replace(/[^A-Z0-9_]/g, '') || 'GUEST';
 }
 
-async function sendRenewRequest() {
+async function syncPointsFromServer() {
+  const acc = currentAccountId();
   try {
-    await fetch(API + '/api/member/renew-request', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({
-        account: MEMBER.account, name: MEMBER.name,
-        plan: MEMBER.plan, telegram: MEMBER.telegram || ''
-      })
+    const r = await fetch(`${API_BASE}/api/points?account=${encodeURIComponent(acc)}`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.user) {
+      document.getElementById('kpiPoint').textContent = `${d.user.points} Point`;
+      if (d.user.ref_code) {
+        document.getElementById('refCode').textContent = d.user.ref_code;
+        document.getElementById('refLink').value = `https://trading-dashboard-phi-nine.vercel.app/register.html?ref=${d.user.ref_code}`;
+      }
+      if (d.user.trial_expires && !localStorage.getItem('memberLicense')) {
+        const b = document.getElementById('licBadge');
+        b.textContent = 'TRIAL 3 NGÀY'; b.classList.add('active');
+        document.getElementById('licExpiry').textContent = `Dùng thử miễn phí đến hết ngày ${d.user.trial_expires}`;
+      }
+    }
+    if (Array.isArray(d.transactions) && d.transactions.length) {
+      txList = d.transactions.map(t => ({
+        time: (t.created_at || '').slice(0, 16),
+        type: t.tx_type || 'point',
+        desc: t.description || '',
+        amount: t.amount_vnd ? Number(t.amount_vnd).toLocaleString('vi-VN') + ' đ' : `${t.points > 0 ? '+' : ''}${t.points} Pt`,
+        status: t.status === 'done' ? 'Hoàn tất' : t.status,
+      }));
+      renderTx();
+    }
+  } catch {}
+}
+
+function initUser() {
+  const u = sessionStorage.getItem('user') || localStorage.getItem('memberName') || 'Thành viên Trading AI';
+  document.getElementById('profName').textContent = u;
+  document.getElementById('profAvatar').textContent = u.trim().charAt(0).toUpperCase();
+  const savedLic = JSON.parse(localStorage.getItem('memberLicense') || 'null');
+  if (savedLic) renderLicense(savedLic);
+  syncPointsFromServer();
+}
+
+function toggleLicenseLogin() {
+  const b = document.getElementById('licenseLoginBox');
+  b.style.display = b.style.display === 'none' ? 'block' : 'none';
+}
+
+async function doMemberLogin() {
+  const account = document.getElementById('lAccount').value.trim();
+  const key = document.getElementById('lKey').value.trim().toUpperCase();
+  const err = document.getElementById('lErr');
+  err.textContent = '';
+  if (!account || !key) { err.textContent = '⚠️ Vui lòng nhập đầy đủ Account MT5 và License Key.'; return; }
+  try {
+    const r = await fetch(API_BASE + '/api/member/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account, license_key: key }),
     });
-    toast(curLang()==='en' ? '✅ Request sent! Admin will confirm soon.' : '✅ Đã gửi yêu cầu! Admin sẽ xác nhận sớm.', 'ok');
-  } catch(e) {
-    toast(curLang()==='en' ? '⚠️ Error sending request, try messaging Admin directly.' : '⚠️ Lỗi gửi yêu cầu, thử nhắn trực tiếp Admin.', 'err');
+    const d = await r.json();
+    if (!r.ok || !d.member) { err.textContent = d.error || '⚠️ Sai thông tin đăng nhập.'; return; }
+    localStorage.setItem('memberLicense', JSON.stringify(d.member));
+    localStorage.setItem('memberName', d.member.name || account);
+    renderLicense(d.member);
+    document.getElementById('licenseLoginBox').style.display = 'none';
+    toast('✅ Đã đồng bộ License Key thành công!');
+  } catch {
+    err.textContent = '⚠️ Không kết nối được API server.';
   }
 }
 
-function copyKey(key) {
-  navigator.clipboard.writeText(key).then(() => toast(curLang()==='en' ? '📋 License Key copied!' : '📋 Đã copy License Key!', 'ok'));
+function renderLicense(m) {
+  document.getElementById('profName').textContent = m.name || 'Thành viên';
+  document.getElementById('profSub').textContent = `Account MT5: ${m.account} · Gói: ${m.plan === 'ib' ? 'IB Free (Vĩnh viễn)' : 'Rental'}`;
+  const b = document.getElementById('licBadge');
+  b.textContent = m.license_key || 'ĐÃ KÍCH HOẠT';
+  b.classList.add('active');
+  document.getElementById('licExpiry').textContent = m.plan === 'ib' ? 'Hạn dùng: Vĩnh viễn (Gói IB)' : `Hết hạn: ${m.expires_at || 'Đang hoạt động'}`;
 }
 
-function toast(msg, type) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = 'show ' + type;
-  clearTimeout(window._t);
-  window._t = setTimeout(() => el.classList.remove('show'), 3000);
-}
-
-// ─── INIT: khôi phục phiên nếu có ────────────────────────
-(function init() {
-  const saved = sessionStorage.getItem('member_data');
-  if (saved) {
-    try {
-      MEMBER = JSON.parse(saved);
-      showPortal();
-    } catch(e) { /* ignore */ }
+async function activateTrial() {
+  const val = document.getElementById('trialInput').value.trim();
+  if (!val) { toast('⚠️ Hãy nhập Account MT5 hoặc Username Telegram trước'); return; }
+  let exp = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  try {
+    const r = await fetch(API_BASE + '/api/points/trial', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account: val, name: val }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.user && d.user.trial_expires) exp = d.user.trial_expires;
+      if (d.already_used) { toast('ℹ️ Tài khoản này đã kích hoạt dùng thử trước đó (hết hạn ' + exp + ')'); }
+      else { toast('🎉 Đã kích hoạt dùng thử 3 ngày & tặng 25 Point (hết hạn ' + exp + ')!'); }
+    }
+  } catch {
+    toast('🎉 Đã kích hoạt dùng thử 3 ngày (hết hạn ' + exp + ')!');
   }
-})();
+  const trialObj = { name: val, account: val, plan: 'trial', license_key: 'TRIAL-3D-' + val.toUpperCase().slice(0, 6), expires_at: exp };
+  localStorage.setItem('memberLicense', JSON.stringify(trialObj));
+  renderLicense(trialObj);
+  syncPointsFromServer();
+}
+
+function renderPackages() {
+  document.getElementById('pkgGrid').innerHTML = PACKAGES.map(p => {
+    const vnd = (p.usd * RATE_VND).toLocaleString('vi-VN');
+    return `<div class="pkg-item ${selectedPkg.usd === p.usd ? 'active' : ''}" onclick="selectPkg(${p.usd})">
+      ${p.bonus ? `<span class="pkg-bonus">${p.bonus}</span>` : ''}
+      <div class="pkg-usd">$${p.usd}</div>
+      <div class="pkg-pt">${p.pt.toLocaleString('vi-VN')} Point</div>
+      <div class="pkg-vnd">${vnd} đ</div>
+    </div>`;
+  }).join('');
+  const vndStr = (selectedPkg.usd * RATE_VND).toLocaleString('vi-VN') + ' đ';
+  document.getElementById('sumPkg').textContent = `Gói $${selectedPkg.usd}`;
+  document.getElementById('sumPt').textContent  = `+${selectedPkg.pt.toLocaleString('vi-VN')} Point`;
+  document.getElementById('sumVnd').textContent = vndStr;
+  document.getElementById('btnGenQr').textContent = `📲 Tạo mã QR nạp gói $${selectedPkg.usd} (${vndStr}) →`;
+}
+function selectPkg(usd) {
+  selectedPkg = PACKAGES.find(p => p.usd === usd) || PACKAGES[0];
+  renderPackages();
+}
+
+function generateQr() {
+  const amount = selectedPkg.usd * RATE_VND;
+  const acc = currentAccountId();
+  const memo = `NAPPOINT ${selectedPkg.pt}PT ${acc}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`TRADINGAI|${amount}|${memo}`)}`;
+  document.getElementById('qrPanel').innerHTML = `
+    <img src="${qrUrl}" alt="VietQR" />
+    <div style="font-weight:700;color:var(--gold)">${amount.toLocaleString('vi-VN')} VNĐ (+${selectedPkg.pt} Point)</div>
+    <div style="font-size:11.5px;color:var(--muted)">Nội dung CK (SePay tự cộng): <strong style="color:var(--text)">${memo}</strong></div>
+    <button class="btn-ghost" onclick="copyText('${memo}')">📋 Sao chép nội dung CK</button>`;
+  txList.unshift({ time: new Date().toLocaleString('vi-VN'), type: 'point', desc: `Tạo QR gói $${selectedPkg.usd} (+${selectedPkg.pt} Pt)`, amount: amount.toLocaleString('vi-VN') + ' đ', status: 'Chờ SePay' });
+  localStorage.setItem('txHistory', JSON.stringify(txList.slice(0, 30)));
+  renderTx();
+  toast('📲 Đã tạo mã QR thanh toán! SePay sẽ tự cộng Point sau khi CK.');
+}
+
+function filterTx(f, btn) {
+  txFilter = f;
+  document.querySelectorAll('.tx-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTx();
+}
+function renderTx() {
+  const rows = txList.filter(t => txFilter === 'all' || t.type === txFilter);
+  document.getElementById('txBody').innerHTML = rows.length
+    ? rows.map(t => `<tr><td>${t.time}</td><td>${t.type === 'point' ? 'Nạp Point' : 'Mua công cụ'}</td><td style="font-family:'Space Grotesk',sans-serif">${t.desc}</td><td style="color:var(--gold)">${t.amount}</td><td style="color:var(--green)">${t.status}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted);font-family:\'Space Grotesk\',sans-serif">Chưa có giao dịch nào.</td></tr>';
+}
+
+applyTheme();
+initUser();
+renderPackages();
+renderTx();
 </script>
 </body>
 </html>

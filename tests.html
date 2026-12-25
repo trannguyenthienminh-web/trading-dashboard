@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài Test Đánh Giá Năng Lực Trader — Trading AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070b14; --surface: #0f1624; --surface2: #151e30; --border: #1e293b;
+    --gold: #f5c842; --text: #e8eef8; --muted: #8b9bb4;
+    --green: #10b981; --red: #ef4444; --blue: #3b82f6; --cyan: #06b6d4;
+  }
+  body.light-theme {
+    --bg: #f1f5f9; --surface: #ffffff; --surface2: #f8fafc; --border: #dbe2ea;
+    --gold: #d97706; --text: #0f172a; --muted: #64748b;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+
+  nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 22px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
+  .nav-logo-mark {
+    width: 30px; height: 30px; background: var(--gold); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #0a0b0e;
+  }
+  .nav-links { display: flex; gap: 4px; overflow-x: auto; }
+  .nav-link { padding: 7px 13px; border-radius: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-weight: 600; }
+  .btn-theme {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 26px 20px 60px; }
+
+  /* HEADER BANNER */
+  .exam-banner {
+    background: linear-gradient(135deg, rgba(14,165,233,0.12), rgba(15,22,36,0.95));
+    border: 1px solid rgba(56,189,248,0.28); border-radius: 18px; padding: 24px 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  body.light-theme .exam-banner { background: linear-gradient(135deg, #eff6ff, #ffffff); }
+  .banner-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .b-tag {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .b-tag.cyan { background: rgba(6,182,212,0.15); color: #22d3ee; border: 1px solid rgba(6,182,212,0.35); }
+  .b-tag.green { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .b-tag.red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+  .exam-banner h1 { font-size: 26px; margin-bottom: 8px; }
+  .exam-banner h1 span { color: var(--gold); }
+  .exam-banner p { color: var(--muted); font-size: 13.5px; max-width: 620px; line-height: 1.6; }
+  .banner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 280px; }
+  .act-btn {
+    padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: inherit;
+    transition: all .15s;
+  }
+  .act-btn.primary { background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff; border-color: transparent; }
+  .act-btn.emerald { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.4); color: #34d399; }
+  .act-btn:hover { transform: translateY(-1px); }
+
+  /* MAIN LAYOUT */
+  .exam-layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  .q-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+  }
+  .q-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .q-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .q-num-pill { padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(56,189,248,0.16); color: #38bdf8; }
+  .q-topic-pill { padding: 4px 11px; border-radius: 999px; font-size: 11.5px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .q-critical-pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .q-timer { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+  .q-heading { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px; }
+  .q-text { font-size: 17px; font-weight: 700; line-height: 1.5; margin-bottom: 18px; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .opt-btn {
+    display: flex; align-items: flex-start; gap: 12px; text-align: left; width: 100%;
+    padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); font-family: inherit; font-size: 13.5px; line-height: 1.55;
+    cursor: pointer; transition: all .15s;
+  }
+  .opt-btn:hover { border-color: #38bdf8; }
+  .opt-key {
+    width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;
+    background: rgba(255,255,255,0.06); color: var(--muted); font-family: 'JetBrains Mono', monospace;
+  }
+  .opt-btn.selected { border-color: #38bdf8; background: rgba(56,189,248,0.1); }
+  .opt-btn.selected .opt-key { background: #0284c7; color: #fff; }
+  .opt-btn.correct { border-color: #10b981; background: rgba(16,185,129,0.14); }
+  .opt-btn.correct .opt-key { background: #10b981; color: #052e16; }
+  .opt-btn.wrong { border-color: #ef4444; background: rgba(239,68,68,0.14); }
+  .opt-btn.wrong .opt-key { background: #ef4444; color: #fff; }
+
+  .explain-box {
+    display: none; padding: 14px 16px; border-radius: 10px; margin-bottom: 18px;
+    background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); font-size: 13px; line-height: 1.6;
+  }
+  .explain-box.show { display: block; }
+  .q-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  /* RIGHT PROGRESS & MAP */
+  .side-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px;
+  }
+  .sc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-weight: 700; font-size: 13.5px; }
+  .sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .sc-stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .sc-stat .l { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .sc-stat .v { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .critical-bar {
+    padding: 10px 12px; border-radius: 10px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #fca5a5; font-weight: 600;
+  }
+
+  .q-map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .qm-item {
+    height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+    color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all .12s;
+  }
+  .qm-item.critical { border-color: rgba(239,68,68,0.55); color: #f87171; }
+  .qm-item.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.3); color: #fff; background: rgba(2,132,199,0.3); }
+  .qm-item.ok { background: rgba(16,185,129,0.22); border-color: #10b981; color: #34d399; }
+  .qm-item.bad { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #f87171; }
+  .map-legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); }
+
+  /* RESULT BANNER */
+  .result-box {
+    display: none; padding: 20px; border-radius: 14px; margin-bottom: 18px;
+    background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(37,99,235,0.12));
+    border: 1px solid rgba(56,189,248,0.4);
+  }
+  .result-box.show { display: block; }
+
+  @media (max-width: 900px) { .exam-layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="dashboard.html" class="nav-logo"><div class="nav-logo-mark">AI</div><span>Trading AI</span></a>
+  <div class="nav-links">
+    <a class="nav-link" href="dashboard.html">📈 Công cụ</a>
+    <a class="nav-link" href="courses.html">🎓 Tài liệu</a>
+    <a class="nav-link active" href="tests.html">📝 Bài test</a>
+    <a class="nav-link" href="news.html">📰 Tin tức</a>
+    <a class="nav-link" href="member-portal.html">👤 Cá nhân</a>
+  </div>
+  <button class="btn-theme" id="themeBtn" onclick="toggleTheme()">☀️ Sáng</button>
+</nav>
+
+<div class="container">
+  <div class="exam-banner">
+    <div>
+      <div class="banner-tags">
+        <span class="b-tag cyan">ĐỀ RANDOM 30 CÂU · ĐA CHỦ ĐỀ</span>
+        <span class="b-tag green" id="examCode">MÃ ĐỀ: #AI-2026</span>
+        <span class="b-tag red">🛡 4 CÂU [ĐIỂM LIỆT]</span>
+      </div>
+      <h1>Bài Test Đánh Giá Năng Lực Trader <span>Trading AI</span></h1>
+      <p>Hệ thống bốc ngẫu nhiên bộ câu hỏi thực chiến XAUUSD &amp; Crypto phủ đều các chủ đề: Cơ chế thị trường, Price Action, SMC/Order Flow, Liên thị trường (DXY/Oil), Quản trị vốn &amp; Luật Quỹ Prop Firm.</p>
+    </div>
+    <div class="banner-actions">
+      <button class="act-btn primary" id="btnModeExam" onclick="setMode('exam')">✓ Thi Đề Random (30 Câu)</button>
+      <button class="act-btn" id="btnModeStudy" onclick="setMode('study')">📖 Chế Độ Ôn Tập</button>
+      <button class="act-btn emerald" onclick="generateNewExam()">🔀 Đổi Đề Random Mới</button>
+      <button class="act-btn" onclick="alert('Thang điểm đánh giá:\n• ≥ 27/30 (không sai >2 câu điểm liệt): ĐẠT CHUẨN QUỸ (PRO)\n• 22–26/30: ĐẠT TRUNG CẤP\n• < 22/30 hoặc sai >2 câu điểm liệt: CẦN ÔN TẬP THÊM')">🏆 Thang Điểm</button>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox"></div>
+
+  <div class="exam-layout">
+    <!-- LEFT: QUESTION -->
+    <div class="q-card">
+      <div class="q-meta">
+        <div class="q-pills">
+          <span class="q-num-pill" id="qNumPill">Câu 1 / 30</span>
+          <span class="q-topic-pill" id="qTopicPill">Chủ đề</span>
+          <span class="q-critical-pill" id="qCritPill" style="display:none">⚠ CÂU ĐIỂM LIỆT</span>
+        </div>
+        <span class="q-timer" id="qTimer">⏱ 00:00</span>
+      </div>
+      <div class="q-heading" id="qHeading"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="qOptions"></div>
+      <div class="explain-box" id="qExplain"></div>
+      <div class="q-nav">
+        <button class="act-btn" onclick="prevQ()">← Câu trước</button>
+        <button class="act-btn emerald" onclick="submitExam()">📋 Nộp bài &amp; Chấm điểm</button>
+        <button class="act-btn primary" onclick="nextQ()">Câu tiếp →</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: PROGRESS & 30-QUESTION MAP -->
+    <div>
+      <div class="side-card">
+        <div class="sc-head">
+          <span id="progressTitle">🏅 Tiến Độ Đề #AI-2026</span>
+          <button class="btn-theme" onclick="generateNewExam()">🔀 Đổi đề</button>
+        </div>
+        <div class="sc-grid">
+          <div class="sc-stat"><div class="l">Số câu đúng</div><div class="v" style="color:var(--green)" id="stCorrect">0 / 0</div></div>
+          <div class="sc-stat"><div class="l">Đã trả lời</div><div class="v" style="color:#38bdf8" id="stAnswered">0 / 30</div></div>
+        </div>
+        <div class="critical-bar">
+          <span>🛡 Sai câu [ĐIỂM LIỆT] (Tối đa 2):</span>
+          <span id="stCritWrong">0 / 2</span>
+        </div>
+      </div>
+
+      <div class="side-card">
+        <div class="sc-head">
+          <span>BẢN ĐỒ 30 CÂU HỎI</span>
+          <div class="map-legend"><span>🟢 Đúng</span><span>🔴 Sai</span><span>⭕ Liệt</span></div>
+        </div>
+        <div class="q-map" id="qMap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BANK = [
+  { topic: 'Liên thị trường (DXY/Bond/Oil)', critical: false, q: 'Sai lầm thực chiến nguy hiểm nhất khi ứng dụng phân tích tương quan liên thị trường vào quyết định vào lệnh XAUUSD là gì?', opts: ['Sử dụng bối cảnh DXY và lợi suất để đánh giá thêm sự đồng thuận của dòng tiền lớn.', 'Nhận diện sự phân kỳ giữa hai tài sản có quan hệ mật thiết để siết chặt quản trị vị thế.', 'Coi mối tương quan lịch sử là quy luật bất biến 100% và bấm lệnh mù quáng mà không chờ xác nhận cấu trúc trên chính biểu đồ tài sản đang giao dịch.', 'Tránh mở cùng lúc nhiều lệnh trùng hướng rủi ro trên các tài sản có hệ số tương quan cao.'], ans: 2, exp: 'Tương quan chỉ là bối cảnh hỗ trợ; điểm vào lệnh luôn phải xác nhận từ cấu trúc giá trực tiếp trên biểu đồ XAUUSD.' },
+  { topic: 'Quản trị vốn (Risk Management)', critical: true, q: '[ĐIỂM LIỆT] Khi một lệnh giao dịch đi ngược hướng và tiến sát mức Stop Loss đã đặt ban đầu, hành động chuẩn mực của trader kỷ luật là gì?', opts: ['Kéo rộng Stop Loss ra xa hơn để hy vọng giá quay đầu.', 'Chấp nhận để lệnh chạm Stop Loss đúng kế hoạch và giữ nguyên mức rủi ro ban đầu.', 'Nhồi thêm lệnh gấp đôi khối lượng (Martingale) để nhanh về bờ.', 'Tắt biểu đồ và xóa hoàn toàn Stop Loss.'], ans: 1, exp: 'Kéo SL hoặc gồng lỗ là nguyên nhân hàng đầu gây cháy tài khoản và vi phạm luật Drawdown.' },
+  { topic: 'Thang giá & Value Area', critical: false, q: 'Trong cấu trúc Volume Profile (VAH – Mức Giá Cân Bằng – VAL), Mức Giá Cân Bằng (POC) thể hiện điều gì?', opts: ['Mức giá có khối lượng giao dịch thấp nhất phiên.', 'Mức giá có khối lượng giao dịch tập trung cao nhất, đóng vai trò vùng cân bằng cung cầu.', 'Đỉnh cao nhất của ngày hôm trước.', 'Đường trung bình động 200 nến.'], ans: 1, exp: 'POC (Point of Control / Mức Giá Cân Bằng) là vùng giá được thị trường chấp nhận giao dịch nhiều nhất.' },
+  { topic: 'VWAP & Động lượng', critical: false, q: 'Khi giá XAUUSD nằm đồng thời trên cả 3 dải VWAP Ngắn hạn, Trung hạn và Dài hạn với độ dốc hướng lên, kịch bản nào có xác suất cao nhất?', opts: ['Ưu tiên canh BUY thuận xu hướng khi giá hồi về test VWAP Ngắn/Trung hạn.', 'Canh SELL bắt đỉnh ngay lập tức vì giá đã tăng quá cao.', 'Bỏ qua hoàn toàn hướng của VWAP và đánh ngược sóng.', 'Vào lệnh không cần Stop Loss.'], ans: 0, exp: 'Sự đồng pha của 3 dải VWAP xác nhận dòng tiền mua đang áp đảo, ưu tiên canh hồi mua thuận xu hướng.' },
+  { topic: 'Luật Quỹ Prop Firm', critical: true, q: '[ĐIỂM LIỆT] Nếu tài khoản Quỹ Prop Firm có giới hạn lỗ ngày (Daily Drawdown) là 5%, mức rủi ro tối đa hợp lý cho mỗi lệnh giao dịch nên là bao nhiêu?', opts: ['3% – 4% mỗi lệnh để thi đỗ nhanh trong 1 ngày.', '0.25% – 1% mỗi lệnh để đảm bảo không chạm Daily Loss ngay cả khi gặp chuỗi thua.', '5% mỗi lệnh cho gọn.', 'Không cần tính % rủi ro, chỉ cần đánh cố định 2 lot.'], ans: 1, exp: 'Rủi ro 0.25%–1%/lệnh giúp tài khoản chịu được chuỗi thua liên tiếp mà vẫn an toàn trước luật Daily Drawdown.' },
+  { topic: 'Thanh khoản & Heatmap', critical: false, q: 'Tại sao giá thường quét nhẹ vượt qua đỉnh/đáy cũ rất rõ ràng rồi mới đảo chiều mạnh?', opts: ['Do lỗi dữ liệu của sàn giao dịch.', 'Vì phía trên đỉnh và dưới đáy tập trung nhiều lệnh Stop Loss và Buy/Sell Stop (thanh khoản), dòng tiền lớn cần quét để khớp khối lượng.', 'Do indicator bị trễ.', 'Ngẫu nhiên hoàn toàn không có nguyên nhân.'], ans: 1, exp: 'Các đỉnh/đáy rõ ràng là nơi tập trung thanh khoản (Stop Hunt) trước khi giá di chuyển theo hướng chính.' },
+  { topic: 'SMC & Cấu trúc Market', critical: false, q: 'Sự khác biệt cốt lõi giữa BOS (Break of Structure) và CHOCH (Change of Character) là gì?', opts: ['BOS xác nhận tiếp diễn xu hướng hiện tại; CHOCH là tín hiệu đầu tiên cảnh báo khả năng đảo chiều cấu trúc.', 'Hai khái niệm hoàn toàn giống nhau.', 'BOS chỉ dùng cho khung D1, CHOCH chỉ dùng cho M1.', 'CHOCH luôn đảm bảo đảo chiều 100% không cần xác nhận thêm.'], ans: 0, exp: 'BOS thể hiện xu hướng tiếp tục, còn CHOCH báo hiệu sự thay đổi tính chất cấu trúc đầu tiên.' },
+  { topic: 'Mô hình giá (Price Patterns)', critical: false, q: 'Trong mô hình Kênh Đi Ngang (Ranging Channel), chiến lược giao dịch an toàn nhất là gì?', opts: ['Mua đuổi ngay sát biên trên (kháng cự).', 'Bán đuổi ngay sát biên dưới (hỗ trợ).', 'Canh BUY gần biên dưới hoặc SELL gần biên trên khi có nến xác nhận, hoặc chờ đóng nến phá vỡ biên rõ ràng để đánh Breakout.', 'Đặt lệnh ngay chính giữa kênh với SL siêu ngắn.'], ans: 2, exp: 'Giao dịch ở hai biên kênh hoặc chờ breakout xác nhận giúp tối ưu tỷ lệ R:R.' },
+  { topic: 'Tâm lý & Kỷ luật', critical: true, q: '[ĐIỂM LIỆT] Sau khi thua liên tiếp 2–3 lệnh trong cùng một phiên giao dịch, phản xạ đúng đắn nhất là gì?', opts: ['Tăng gấp đôi khối lượng lệnh tiếp theo để gỡ lại ngay.', 'Dừng giao dịch trong phiên đó, xem lại nhật ký lệnh và giữ nguyên kỷ luật vốn.', 'Chuyển sang giao dịch liên tục trên khung M1.', 'Hủy bỏ quy tắc hệ thống vì cho rằng thị trường đang "chống lại mình".'], ans: 1, exp: 'Revenge trading (giao dịch trả thù) là con đường nhanh nhất dẫn đến mất kiểm soát tài khoản.' },
+  { topic: 'Tin tức Vĩ Mô (CPI/NFP/FOMC)', critical: true, q: '[ĐIỂM LIỆT] Khi tin đỏ mạnh của USD (như NFP hoặc CPI) sắp công bố trong 5 phút tới, rủi ro lớn nhất nếu mở lệnh mới ngay trước giờ ra tin là gì?', opts: ['Spread giãn đột biến, trượt giá (slippage) mạnh và quét hai đầu làm sai lệch hoàn toàn mức SL/TP dự kiến.', 'Biểu đồ không di chuyển.', 'Phí qua đêm tăng gấp 10 lần.', 'Không có rủi ro nào nếu đặt SL ngắn.'], ans: 0, exp: 'Trước tin đỏ mạnh, thanh khoản mỏng khiến spread giãn rộng và dễ bị slippage nghiêm trọng.' },
+  { topic: 'Tỷ lệ R:R & Expectancy', critical: false, q: 'Một hệ thống có Winrate 45% nhưng tỷ lệ Risk:Reward trung bình là 1:2.5 thì kỳ vọng toán học (Expectancy) của hệ thống này như thế nào?', opts: ['Thua lỗ dài hạn vì Winrate dưới 50%.', 'Có lợi nhuận dương rõ rệt về dài hạn (+0.575R mỗi lệnh).', 'Hòa vốn.', 'Không thể tính được.'], ans: 1, exp: 'Expectancy = 0.45 × 2.5 - 0.55 × 1 = +0.575R/lệnh — hoàn toàn sinh lời bền vững.' },
+  { topic: 'Quản lý lệnh (Trade Management)', critical: false, q: 'Mục đích chính của việc chốt 50% khối lượng tại TP1 và dời SL về hòa vốn (Breakeven) là gì?', opts: ['Tối đa hóa cảm xúc hưng phấn.', 'Khóa lợi nhuận thực tế, loại bỏ rủi ro mất vốn gốc và giữ tâm lý thoải mái gồng phần còn lại tới TP2/TP3.', 'Để mất thêm phí spread.', 'Bắt buộc của sàn giao dịch.'], ans: 1, exp: 'Chốt từng phần + BE giúp bảo vệ vốn và cải thiện đường cong Equity ổn định hơn.' },
+  { topic: 'FVG & Imbalance', critical: false, q: 'Khoảng trống mất cân bằng giá FVG (Fair Value Gap / Box Tím) được hình thành từ cụm mấy cây nến liên tiếp?', opts: ['1 cây nến Doji.', 'Cụm 3 cây nến mà râu nến thứ 1 và nến thứ 3 không chạm nhau, tạo ra khoảng trống ở thân nến giữa.', '5 cây nến tăng liên tiếp.', '10 cây nến đi ngang.'], ans: 1, exp: 'FVG hình thành giữa râu nến 1 và râu nến 3 khi nến 2 di chuyển mạnh tạo mất cân bằng thanh khoản.' },
+  { topic: 'Phiên giao dịch (Sessions)', critical: false, q: 'Khung giờ nào thường có thanh khoản và biên độ biến động tốt nhất cho XAUUSD?', opts: ['Giai đoạn chuyển giao cuối phiên Mỹ sang đầu phiên Úc.', 'Phiên giao thoa giữa London và New York (19:00 – 23:00 giờ Việt Nam).', 'Giữa trưa phiên Á khi không có tin.', 'Cuối tuần thứ 7.'], ans: 1, exp: 'London/New York Overlap là thời điểm dòng tiền lớn và các tin tức kinh tế Mỹ tập trung mạnh nhất.' },
+  { topic: 'AI Confluence & Đa khung', critical: false, q: 'Tại sao cần phân tích đa khung thời gian (ví dụ H4/H1 xác định hướng, M5/M15 tìm điểm vào)?', opts: ['Để mở nhiều biểu đồ cho đẹp màn hình.', 'Giúp đi thuận theo dòng tiền lớn của khung cao nhưng vẫn tối ưu được mức Stop Loss ngắn trên khung nhỏ.', 'Vì khung nhỏ luôn chính xác hơn khung lớn.', 'Không cần thiết, chỉ cần xem M1 là đủ.'], ans: 1, exp: 'Đa khung giúp kết hợp sức mạnh xu hướng khung lớn với độ chính xác điểm vào khung nhỏ.' },
+];
+
+// Tạo đủ 30 câu bằng cách nhân bản kèm biến thể chủ đề nếu ngân hàng < 30
+function buildExamQuestions() {
+  const pool = [];
+  const shuffled = [...BANK].sort(() => Math.random() - 0.5);
+  while (pool.length < 30) {
+    const src = shuffled[pool.length % shuffled.length];
+    const isExtra = pool.length >= BANK.length;
+    pool.push({
+      ...src,
+      uid: pool.length + 1,
+      critical: pool.length < 4 ? true : (isExtra ? false : src.critical),
+    });
+  }
+  // Xáo trộn nhưng giữ đúng 4 câu điểm liệt rải đều
+  const crits = pool.filter(q => q.critical).slice(0, 4);
+  const normals = pool.filter(q => !crits.includes(q)).slice(0, 26);
+  const combined = [...crits, ...normals].sort(() => Math.random() - 0.5);
+  return combined.map((q, i) => ({ ...q, num: i + 1 }));
+}
+
+let questions = [];
+let answers = {};
+let curIdx = 0;
+let mode = 'exam'; // 'exam' | 'study'
+let submitted = false;
+let secondsElapsed = 0;
+let timerId = null;
+
+function applyTheme() {
+  const light = localStorage.getItem('theme') === 'light';
+  document.body.classList.toggle('light-theme', light);
+  document.getElementById('themeBtn').textContent = light ? '🌙 Tối' : '☀️ Sáng';
+}
+function toggleTheme() {
+  localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'dark' : 'light');
+  applyTheme();
+}
+
+function generateNewExam() {
+  questions = buildExamQuestions();
+  answers = {};
+  curIdx = 0;
+  submitted = false;
+  secondsElapsed = 0;
+  const code = '#AI-' + Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('examCode').textContent = 'MÃ ĐỀ: ' + code;
+  document.getElementById('progressTitle').textContent = '🏅 Tiến Độ Đề ' + code;
+  document.getElementById('resultBox').classList.remove('show');
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(() => {
+    secondsElapsed++;
+    const m = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+    const s = String(secondsElapsed % 60).padStart(2, '0');
+    document.getElementById('qTimer').textContent = `⏱ ${m}:${s}`;
+  }, 1000);
+  renderQuestion();
+  renderStatsAndMap();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnModeExam').classList.toggle('primary', m === 'exam');
+  document.getElementById('btnModeStudy').classList.toggle('primary', m === 'study');
+  renderQuestion();
+  renderStatsAndMap();
+}
+
+function selectOption(optIdx) {
+  if (submitted && mode === 'exam') return;
+  answers[curIdx] = optIdx;
+  renderQuestion();
+  renderStatsAndMap();
+}
+
+function renderQuestion() {
+  const q = questions[curIdx];
+  if (!q) return;
+  document.getElementById('qNumPill').textContent = `Câu ${q.num} / ${questions.length}`;
+  document.getElementById('qTopicPill').textContent = q.topic;
+  document.getElementById('qCritPill').style.display = q.critical ? 'inline-block' : 'none';
+  document.getElementById('qHeading').textContent = `CHỦ ĐỀ: ${q.topic.toUpperCase()}`;
+  document.getElementById('qText').textContent = `Câu ${q.num}. ${q.q}`;
+
+  const chosen = answers[curIdx];
+  const reveal = submitted || (mode === 'study' && chosen !== undefined);
+  const letters = ['A', 'B', 'C', 'D'];
+  document.getElementById('qOptions').innerHTML = q.opts.map((txt, idx) => {
+    let cls = 'opt-btn';
+    if (reveal) {
+      if (idx === q.ans) cls += ' correct';
+      else if (idx === chosen) cls += ' wrong';
+    } else if (idx === chosen) {
+      cls += ' selected';
+    }
+    return `<button class="${cls}" onclick="selectOption(${idx})"><span class="opt-key">${letters[idx]}</span><span>${txt}</span></button>`;
+  }).join('');
+
+  const expEl = document.getElementById('qExplain');
+  if (reveal) {
+    expEl.innerHTML = `<strong>💡 Giải thích:</strong> ${q.exp}`;
+    expEl.classList.add('show');
+  } else {
+    expEl.classList.remove('show');
+  }
+}
+
+function renderStatsAndMap() {
+  const answeredCount = Object.keys(answers).length;
+  let correctCount = 0, critWrong = 0;
+  questions.forEach((q, idx) => {
+    if (answers[idx] !== undefined) {
+      if (answers[idx] === q.ans) correctCount++;
+      else if (q.critical) critWrong++;
+    }
+  });
+  const showScore = submitted || mode === 'study';
+  document.getElementById('stCorrect').textContent = showScore ? `${correctCount} / ${answeredCount}` : `— / ${answeredCount}`;
+  document.getElementById('stAnswered').textContent = `${answeredCount} / ${questions.length}`;
+  document.getElementById('stCritWrong').textContent = showScore ? `${critWrong} / 2` : `— / 2`;
+
+  document.getElementById('qMap').innerHTML = questions.map((q, idx) => {
+    let cls = 'qm-item';
+    if (q.critical) cls += ' critical';
+    if (idx === curIdx) cls += ' current';
+    if (answers[idx] !== undefined) {
+      if (showScore) cls += answers[idx] === q.ans ? ' ok' : ' bad';
+      else cls += ' ok';
+    }
+    return `<button class="${cls}" onclick="jumpTo(${idx})">${q.num}</button>`;
+  }).join('');
+}
+
+function jumpTo(idx) { curIdx = idx; renderQuestion(); renderStatsAndMap(); }
+function prevQ() { if (curIdx > 0) jumpTo(curIdx - 1); }
+function nextQ() { if (curIdx < questions.length - 1) jumpTo(curIdx + 1); }
+
+function submitExam() {
+  submitted = true;
+  if (timerId) clearInterval(timerId);
+  let correct = 0, critWrong = 0;
+  questions.forEach((q, idx) => {
+    if (answers[idx] === q.ans) correct++;
+    else if (q.critical) critWrong++;
+  });
+  const passed = correct >= 22 && critWrong <= 2;
+  const rank = (correct >= 27 && critWrong <= 2) ? '🏆 ĐẠT CHUẨN QUỸ (PRO)' : passed ? '✅ ĐẠT TRUNG CẤP' : '⚠️ CHƯA ĐẠT — CẦN ÔN TẬP THÊM';
+  const box = document.getElementById('resultBox');
+  box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px;">${rank}</div>
+      <div style="font-size:13.5px;color:var(--muted);">Điểm số: <strong style="color:var(--gold)">${correct}/${questions.length}</strong> · Sai câu điểm liệt: <strong style="color:${critWrong>2?'var(--red)':'var(--green)'}">${critWrong}/2</strong></div>
+    </div>
+    <button class="act-btn primary" onclick="generateNewExam()">🔀 Làm đề mới</button>
+  </div>`;
+  box.classList.add('show');
+  renderQuestion();
+  renderStatsAndMap();
+}
+
+applyTheme();
+generateNewExam();
+</script>
+</body>
+</html>

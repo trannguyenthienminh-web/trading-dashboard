@@ -210,6 +210,7 @@ select.filter-select{padding:8px 12px;background:var(--bg);border:1px solid var(
       <button class="sb-item" onclick="switchPage('customers',this)"><span class="icon">👥</span>Khách hàng</button>
       <button class="sb-item" onclick="switchPage('licenses',this)"><span class="icon">🔑</span>License EA</button>
       <button class="sb-item" onclick="switchPage('payments',this)"><span class="icon">💳</span>Thanh toán</button>
+      <button class="sb-item" onclick="switchPage('points',this)"><span class="icon">🪙</span>Quản lý Point</button>
       <button class="sb-item" onclick="switchPage('telegram',this)"><span class="icon">📱</span>Telegram</button>
 
       <div class="sb-divider"></div>
@@ -477,6 +478,33 @@ select.filter-select{padding:8px 12px;background:var(--bg);border:1px solid var(
         </div>
       </div>
 
+      <!-- ══ PAGE: POINTS ══ -->
+      <div class="page" id="page-points">
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-header">
+            <span class="panel-title">🪙 Cộng / Trừ Point thủ công</span>
+          </div>
+          <div style="padding:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="pt-acc" placeholder="Account / Username (VD: 12345678)" style="flex:1;min-width:180px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+            <input type="number" id="pt-delta" placeholder="Số Point (+100 hoặc -10)" value="100" style="width:160px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+            <input type="text" id="pt-note" placeholder="Ghi chú" value="Admin cộng Point" style="flex:1;min-width:160px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+            <button class="btn btn-gold" onclick="submitAdminPoint()">✅ Cập nhật Point</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">📋 Danh sách tài khoản Point &amp; Dùng thử 3 ngày</span>
+            <button class="btn btn-muted btn-sm" onclick="loadPointsAdmin()">↺ Tải lại</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Account</th><th>Số dư Point</th><th>Hạn dùng thử</th><th>Mã giới thiệu</th><th>Cập nhật</th><th>Thao tác nhanh</th></tr></thead>
+              <tbody id="points-body"><tr><td colspan="6"><div class="loading"><span class="dot-pulse"></span></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </div><!-- /content -->
   </div><!-- /main-area -->
 </div><!-- /layout -->
@@ -592,12 +620,55 @@ function switchPage(page, btn) {
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.sb-item').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  const titles = { overview:'📊 Dashboard', customers:'👥 Khách hàng', licenses:'🔑 License EA', payments:'💳 Thanh toán', telegram:'📱 Telegram' };
+  const titles = { overview:'📊 Dashboard', customers:'👥 Khách hàng', licenses:'🔑 License EA', payments:'💳 Thanh toán', points:'🪙 Quản lý Point', telegram:'📱 Telegram' };
   document.getElementById('topbar-title').textContent = titles[page] || page;
   if (page === 'customers') renderCustomers();
   if (page === 'licenses')  renderLicenses();
   if (page === 'payments')  renderPayments();
+  if (page === 'points')    loadPointsAdmin();
   if (page === 'telegram')  renderTelegram();
+}
+
+async function loadPointsAdmin() {
+  const tb = document.getElementById('points-body');
+  tb.innerHTML = '<tr><td colspan="6"><div class="loading"><span class="dot-pulse"></span></div></td></tr>';
+  try {
+    const r = await fetch(API + '/api/points/list', { headers: authHeaders() });
+    const d = await r.json();
+    const list = d.users || [];
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Chưa có tài khoản Point nào.</td></tr>'; return; }
+    tb.innerHTML = list.map(u => `<tr>
+      <td><strong>${u.account}</strong></td>
+      <td style="color:var(--gold);font-weight:700">${u.points} Pt</td>
+      <td>${u.trial_expires || '—'}</td>
+      <td style="font-family:monospace">${u.ref_code || '—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${(u.updated_at || '').slice(0,16)}</td>
+      <td>
+        <button class="btn btn-sm btn-gold" onclick="quickAdjPoint('${u.account}', 50)">+50</button>
+        <button class="btn btn-sm btn-muted" onclick="quickAdjPoint('${u.account}', -10)">-10</button>
+      </td>
+    </tr>`).join('');
+  } catch { tb.innerHTML = '<tr><td colspan="6" class="empty">Lỗi tải danh sách Point.</td></tr>'; }
+}
+async function quickAdjPoint(acc, delta) {
+  await fetch(API + '/api/points/admin-adjust', {
+    method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account: acc, delta, note: 'Admin điều chỉnh nhanh' })
+  });
+  loadPointsAdmin();
+}
+async function submitAdminPoint() {
+  const account = document.getElementById('pt-acc').value.trim();
+  const delta = parseInt(document.getElementById('pt-delta').value, 10);
+  const note = document.getElementById('pt-note').value.trim();
+  if (!account || !delta) return alert('Nhập đầy đủ Account và số Point!');
+  const r = await fetch(API + '/api/points/admin-adjust', {
+    method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ account, delta, note })
+  });
+  const d = await r.json();
+  if (d.success) { alert(`✅ ${d.account}: hiện có ${d.points} Point`); loadPointsAdmin(); }
+  else alert('⚠️ ' + (d.error || 'Lỗi'));
 }
 
 // ─── LOAD DATA ───────────────────────────────────────

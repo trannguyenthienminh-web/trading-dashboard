@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tài liệu giao dịch — Trading AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070b14; --surface: #0f1624; --surface2: #151e30; --border: #1e293b;
+    --gold: #f5c842; --text: #e8eef8; --muted: #8b9bb4;
+    --green: #10b981; --blue: #3b82f6; --purple: #a855f7; --amber: #f59e0b;
+  }
+  body.light-theme {
+    --bg: #f1f5f9; --surface: #ffffff; --surface2: #f8fafc; --border: #dbe2ea;
+    --gold: #d97706; --text: #0f172a; --muted: #64748b;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 22px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; }
+  .nav-logo-mark {
+    width: 30px; height: 30px; background: var(--gold); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #0a0b0e;
+  }
+  .nav-links { display: flex; gap: 4px; overflow-x: auto; }
+  .nav-link {
+    padding: 7px 13px; border-radius: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; transition: all .15s;
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-weight: 600; }
+  .nav-levels { display: flex; gap: 6px; align-items: center; }
+  .lvl-pill {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface2); cursor: pointer; white-space: nowrap;
+  }
+  .lvl-pill.l1 { color: #34d399; border-color: rgba(16,185,129,0.35); }
+  .lvl-pill.l2 { color: #60a5fa; border-color: rgba(59,130,246,0.35); }
+  .lvl-pill.l3 { color: #c084fc; border-color: rgba(168,85,247,0.35); }
+  .lvl-pill.l4 { color: #fbbf24; border-color: rgba(245,158,11,0.35); }
+  .btn-theme {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+
+  /* HERO */
+  .container { max-width: 1200px; margin: 0 auto; padding: 36px 20px 64px; }
+  .hero { text-align: center; margin-bottom: 32px; }
+  .hero-badge {
+    display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: rgba(14,165,233,0.12); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; margin-bottom: 16px;
+  }
+  .hero h1 { font-size: clamp(26px, 4vw, 42px); font-weight: 700; line-height: 1.2; margin-bottom: 14px; }
+  .hero h1 span { color: #38bdf8; }
+  .hero p { max-width: 720px; margin: 0 auto 20px; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+  .roadmap-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
+  .rm-pill {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid;
+  }
+  .rm-1 { color: #34d399; background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3); }
+  .rm-2 { color: #60a5fa; background: rgba(59,130,246,0.08); border-color: rgba(59,130,246,0.3); }
+  .rm-3 { color: #c084fc; background: rgba(168,85,247,0.08); border-color: rgba(168,85,247,0.3); }
+  .rm-4 { color: #fbbf24; background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.3); }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 8px; max-width: 780px; margin: 0 auto 30px;
+  }
+  .filter-btn {
+    padding: 8px 16px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all .15s;
+  }
+  .filter-btn:hover { color: var(--text); background: var(--surface2); }
+  .filter-btn.active { background: var(--surface2); border-color: rgba(56,189,248,0.45); color: var(--text); }
+  .f-count { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+
+  /* COURSE GRID */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    display: flex; flex-direction: column; transition: transform .18s, border-color .18s; cursor: pointer;
+  }
+  .card:hover { transform: translateY(-3px); border-color: rgba(56,189,248,0.5); }
+  .card-banner {
+    height: 158px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden;
+  }
+  .tier-basic .card-banner    { background: linear-gradient(135deg, #063529, #0a523e 60%, #072c22); }
+  .tier-mid .card-banner      { background: linear-gradient(135deg, #0b2447, #113a6b 60%, #091d36); }
+  .tier-adv .card-banner      { background: linear-gradient(135deg, #27104e, #3f1875 60%, #1d0c3a); }
+  .tier-pro .card-banner      { background: linear-gradient(135deg, #422b06, #6b4509 60%, #2b1b04); }
+  .cb-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .cb-tag {
+    padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 10px;
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.18); color: #fff;
+  }
+  .cb-dur { color: rgba(255,255,255,0.82); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .cb-visual {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 10px 14px; color: #f8fafc;
+  }
+  .cb-visual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 10.5px; font-family: 'JetBrains Mono', monospace; width: 100%; }
+  .cb-bottom { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: rgba(255,255,255,0.8); }
+  .cb-video { padding: 2px 8px; border-radius: 5px; background: rgba(255,255,255,0.12); }
+
+  .card-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
+  .card-title { font-size: 16px; font-weight: 700; line-height: 1.4; margin-bottom: 10px; }
+  .card-desc { font-size: 13px; color: var(--muted); line-height: 1.6; flex: 1; margin-bottom: 16px; }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; padding-top: 12px;
+    border-top: 1px solid var(--border); font-size: 12px; font-weight: 600;
+  }
+  .tier-basic .card-lvl { color: #34d399; }
+  .tier-mid .card-lvl   { color: #60a5fa; }
+  .tier-adv .card-lvl   { color: #c084fc; }
+  .tier-pro .card-lvl   { color: #fbbf24; }
+  .card-more { color: var(--text); }
+
+  /* LESSON MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,16,0.78); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 300; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    width: 100%; max-width: 720px; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .modal-body { padding: 20px; overflow-y: auto; font-size: 14px; line-height: 1.75; }
+  .modal-body h4 { color: var(--gold); margin: 14px 0 6px; font-size: 14px; }
+  .modal-body ul { padding-left: 20px; margin-bottom: 12px; }
+  .modal-body li { margin-bottom: 6px; }
+  .modal-foot {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .btn-primary {
+    padding: 9px 18px; border-radius: 8px; border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  @media (max-width: 860px) { .nav-levels { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <div class="nav-logo-mark">AI</div>
+    <span>Trading AI</span>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="dashboard.html">📈 Công cụ</a>
+    <a class="nav-link active" href="courses.html">🎓 Tài liệu</a>
+    <a class="nav-link" href="tests.html">📝 Bài test</a>
+    <a class="nav-link" href="news.html">📰 Tin tức</a>
+    <a class="nav-link" href="member-portal.html">👤 Cá nhân</a>
+  </div>
+  <div class="nav-levels">
+    <span class="lvl-pill l1" onclick="filterTier('basic')">● L1 Sơ Cấp</span>
+    <span class="lvl-pill l2" onclick="filterTier('mid')">● L2 Trung Cấp</span>
+    <span class="lvl-pill l3" onclick="filterTier('adv')">● L3 Chuyên Sâu</span>
+    <span class="lvl-pill l4" onclick="filterTier('pro')">● L4 Quỹ $200K</span>
+  </div>
+  <button class="btn-theme" id="themeBtn" onclick="toggleTheme()">☀️ Sáng</button>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <div class="hero-badge">✨ HỆ THỐNG ĐÀO TẠO THỰC CHIẾN TRADING AI · SMART MONEY</div>
+    <h1>Tài Liệu Giao Dịch <span>Thực Chiến Trading AI</span></h1>
+    <p>Phát triển kỹ năng giao dịch toàn diện — từ nền tảng đọc Thang Giá &amp; VWAP, giải mã Bản Đồ Thanh Khoản, làm chủ Confirm &amp; Zone đa khung đến chiến lược quản trị vốn &amp; thi đỗ Quỹ Prop Firm $200.000.</p>
+    <div class="roadmap-pills">
+      <span class="rm-pill rm-1">● Sơ Cấp: Thang Giá &amp; Rule Vào Lệnh</span>
+      <span class="rm-pill rm-2">● Trung Cấp: Bản Đồ Thanh Khoản &amp; BO</span>
+      <span class="rm-pill rm-3">● Trung Cấp Chuyên Sâu: Confirm · Zone Future · Đa Khung</span>
+      <span class="rm-pill rm-4">● Cao Cấp: Lập Trận &amp; Săn Quỹ $200K</span>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="grid" id="courseGrid"></div>
+</div>
+
+<!-- LESSON MODAL -->
+<div class="modal-backdrop" id="lessonModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div id="mTier" style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:3px;"></div>
+        <h3 id="mTitle" style="font-size:17px;"></h3>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-foot">
+      <span id="mStatus" style="font-size:12px;color:var(--muted);"></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-theme" id="mMarkBtn" onclick="toggleCompleted()">✓ Đánh dấu đã học</button>
+        <a href="dashboard.html" class="btn-primary">Mở Biểu Đồ Thực Hành →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COURSES = [
+  // SƠ CẤP (3)
+  { id: 'b1', tier: 'basic', tierLabel: 'SƠ CẤP', duration: 'Quy trình 1 · 25 phút', tag: 'Thang Giá · VWAP · BO',
+    title: 'Đọc Chart Chuẩn Trading AI: Thang Giá 5 Vùng, VWAP & Cấu Trúc',
+    desc: 'Làm chủ 4 thành phần cốt lõi trước khi vào lệnh: Thang Giá 5 vùng (Supply, VAH, Mức Giá Cân Bằng, VAL, Demand), VWAP đa khung và tín hiệu phá vỡ cấu trúc.',
+    points: ['Nhận diện 5 mốc giá chính: Supply, VAH, MGCB (POC), VAL và Demand.', 'Đọc vị trí giá so với MGCB để xác định phe mua/bán đang kiểm soát.', 'Kết hợp 3 dải VWAP Ngắn / Trung / Dài hạn để tránh bắt dao rơi.'] },
+  { id: 'b2', tier: 'basic', tierLabel: 'SƠ CẤP', duration: 'Quy trình 2 · 30 phút', tag: 'Quy Tắc +/- & Đồng Pha',
+    title: 'Vào Lệnh Theo Rule: Quy Tắc Bảng Setup 6 Tiêu Chí',
+    desc: 'Quy tắc chuẩn hóa giúp nhớ trọn bảng kiểm tra trước khi bấm lệnh: chỉ ưu tiên vào lệnh khi đạt từ 4/6 đến 6/6 điều kiện đồng thuận nến, cấu trúc và VWAP.',
+    points: ['Rule 1–2: Nến đóng đồng thuận + Cấu trúc BO-BUY / BO-SELL rõ ràng.', 'Rule 3: Vị trí giá trong vùng Value Area hợp lý (không mua sát đỉnh Supply).', 'Rule 4–6: VWAP Ngắn, Trung, Dài hạn xếp hàng đồng pha tránh Sideway.'] },
+  { id: 'b3', tier: 'basic', tierLabel: 'SƠ CẤP', duration: 'Quy trình 3 · 20 phút', tag: 'Quản Lý Lệnh & Risk',
+    title: 'Quản Lý Lệnh Đang Lãi & Tránh 4 Lỗi Phổ Biến Người Mới',
+    desc: 'Cách bảo vệ lợi nhuận có hệ thống: chốt từng phần tại TP1, dời SL về hòa vốn (BE) và tuyệt đối không gồng lỗ hay nhồi lệnh ngược xu hướng.',
+    points: ['Chốt 50% khối lượng khi giá chạm TP1 (1R–1.5R) và kéo SL về Entry.', 'Không dời SL xa hơn ban đầu khi giá đi ngược.', 'Luôn cố định rủi ro 0.5%–1% tài khoản cho mỗi giao dịch.'] },
+
+  // TRUNG CẤP (4)
+  { id: 'm1', tier: 'mid', tierLabel: 'TRUNG CẤP', duration: 'Mô-đun 1 & 2 · 75 phút', tag: 'Bóng Thanh Khoản Trái & Phải',
+    title: 'Bản Đồ Thanh Khoản: Heatmap & Bóng Thanh Khoản Phải',
+    desc: 'Giải mã 2 tầng thanh khoản quan trọng: nơi đám đông đặt Stop Loss (Buy Stop trên đỉnh / Sell Stop dưới đáy) và cụm thanh khoản lớn trên Heatmap.',
+    points: ['Giá thường có xu hướng quét về các cụm thanh khoản dày trước khi đảo chiều.', 'Dùng Heatmap bên phải để xác định mục tiêu chốt lời (TP) có xác suất chạm cao.', 'Tránh đặt SL trùng khít ngay dưới đáy/đỉnh rõ ràng dễ bị quét râu.'] },
+  { id: 'm2', tier: 'mid', tierLabel: 'TRUNG CẤP', duration: 'Mô-đun 3 · 30 phút', tag: 'Thanh Khoản Tầng QM/QB',
+    title: 'Mô Hình QM/QB & Quy Luật Cụm Thanh Khoản Đảo Chiều',
+    desc: 'Hiểu bản chất mô hình Quasimodo (QM/QB) khi giá phá đỉnh/đáy liên tiếp rồi quay lại test vùng gốc tạo điểm vào lệnh tỷ lệ R:R cao.',
+    points: ['Nhận diện cấu trúc Quasimodo trên chart bằng nút bật QB/QM.', 'Phân biệt phá vỡ thật (có thân nến đóng vượt) với quét thanh khoản giả.', 'Đặt lệnh Limit tại vai trái QM với SL gọn ngoài đỉnh/đáy quét.'] },
+  { id: 'm3', tier: 'mid', tierLabel: 'TRUNG CẤP', duration: 'Mô-đun 4 · 25 phút', tag: 'Đếm BO Lọc Phá Vỡ Giả',
+    title: 'Đếm BO-BUY / BO-SELL Xác Nhận Breakout & Lọc Phá Vỡ Giả',
+    desc: 'BO lẻ tẻ hai chiều trong vùng Sideway chưa phải Breakout thật. Nắm chuẩn kỹ thuật đếm nhịp phá vỡ cùng chiều để bắt đúng con sóng chính.',
+    points: ['Khi xuất hiện xen kẽ BO-BUY và BO-SELL liên tục: thị trường đang đi ngang.', 'Chờ tối thiểu 2 nhịp BO cùng chiều kèm VWAP mở dải.', 'Kết hợp AI Scanner chế độ MÔ HÌNH GIÁ để đo biên Ranging Channel.'] },
+  { id: 'm4', tier: 'mid', tierLabel: 'TRUNG CẤP', duration: 'Mô-đun 5 & 6 · 55 phút', tag: 'TP Thang Giá + VWAP',
+    title: 'Chốt Lời Bằng Thang Giá – Bóng Thanh Khoản & VWAP',
+    desc: 'Phân vai rõ ràng 3 công cụ (Thang giá, Bóng thanh khoản, VWAP) để chọn giữa TP Scalping ngắn hay Hold Swing tối đa biên độ.',
+    points: ['Scalping: chốt gọn tại mốc gần nhất (MGCB hoặc biên Box Cam).', 'Swing: giữ lệnh tới VAH/VAL đối diện hoặc vùng Supply/Demand kế tiếp.', 'Dùng VWAP Ngắn hạn làm đường trailing stop động.'] },
+
+  // TRUNG CẤP CHUYÊN SÂU (4)
+  { id: 'a1', tier: 'adv', tierLabel: 'TRUNG CẤP CHUYÊN SÂU', duration: 'Quy trình 1 & 2 · 40 phút', tag: 'Confirm 2 Chế Độ',
+    title: 'Confirm 2 Chế Độ: Đánh Phá Đỉnh/Đáy & Bắt Đảo Chiều',
+    desc: 'Giá không vận hành theo cảm tính "mua đáy bán đỉnh" mà đi quét thanh khoản. Làm chủ 2 chế độ xác nhận thực chiến: đánh thuận đà và bắt đảo chiều có xác nhận.',
+    points: ['Chế độ 1 (Breakout): vào lệnh khi giá retest vùng vừa phá với volume tăng.', 'Chế độ 2 (Reversal): chỉ vào khi giá quét vùng Demand/Supply và đóng nến rút chân mạnh.', 'Luôn kiểm tra lại bằng nút AI HYBRID trên công cụ.'] },
+  { id: 'a2', tier: 'adv', tierLabel: 'TRUNG CẤP CHUYÊN SÂU', duration: 'Quy trình 3 · 45 phút', tag: 'Zone Future & FVG',
+    title: 'Supply/Demand Future & Box Tím Imbalance (FVG)',
+    desc: 'Mở rộng thang giá với các vùng Supply/Demand mở rộng và khoảng trống thanh khoản FVG (Box Tím) — nơi giá thường bị hút về lấp đầy.',
+    points: ['Bật Box Tím để nhìn nhanh vùng mất cân bằng FVG gần nhất.', 'Ưu tiên FVG nằm cùng chiều với xu hướng H1/H4.', 'Không giao dịch FVG đã bị lấp quá 2 lần.'] },
+  { id: 'a3', tier: 'adv', tierLabel: 'TRUNG CẤP CHUYÊN SÂU', duration: 'Quy trình 4 & 5 · 60 phút', tag: 'TP 5/6 – 6/6 & VWAP Dài Hạn',
+    title: 'Chọn TP Theo Bảng Kiểm Tra 5/6 – 6/6 & Nam Châm VWAP',
+    desc: 'Phân biệt dứt khoát lúc nào nên đánh Scalping gọn và lúc nào đủ điều kiện giữ lệnh Swing dài khi cả 3 dải VWAP đều đồng thuận.',
+    points: ['Điểm Setup 4/6: chỉ đánh khối lượng nhỏ hoặc Scalping 1:1.5.', 'Điểm Setup 5/6–6/6: tự tin giữ lệnh theo mục tiêu SWING 1:2 đến 1:3.', 'VWAP Dài hạn đóng vai trò "nam châm" hút giá về cân bằng khi đi quá xa.'] },
+  { id: 'a4', tier: 'adv', tierLabel: 'TRUNG CẤP CHUYÊN SÂU', duration: 'Quy trình 6 & 7 · 75 phút', tag: 'Quét Đa Khung M1–H4',
+    title: 'Quét Đa Khung Thời Gian (H4 → M5) & AI Confluence',
+    desc: 'Quy trình quét đồng bộ từ khung lớn xuống khung nhỏ trước mỗi phiên Âu/Mỹ kết hợp bộ lọc AI Confluence ≥ 75/100 điểm.',
+    points: ['Bước 1: Xác định xu hướng chính và vùng Supply/Demand trên H4/H1.', 'Bước 2: Xuống M15/M5 tìm tín hiệu xác nhận và quét AI SWING/SCALPING.', 'Bước 3: Đối chiếu tab Confluence & Lịch tin đỏ USD trước khi khớp lệnh.'] },
+
+  // CAO CẤP (3)
+  { id: 'p1', tier: 'pro', tierLabel: 'CAO CẤP', duration: '10 Bài học · Lập trận', tag: 'Ma Trận Hệ Thống',
+    title: 'Sắp Xếp Các Thành Phần Của Hệ Thống Giao Dịch Hoàn Chỉnh',
+    desc: 'Học cách lắp ghép toàn bộ biến số (Vĩ mô, Liên thị trường DXY/Oil, Thang giá, Thanh khoản, Quản trị vốn) thành 1 quy trình giao dịch nhất quán.',
+    points: ['Xây dựng Checklist trước phiên giao dịch 5 phút mỗi ngày.', 'Ghi chép Trade Journal và phân tích hậu kiểm bằng AI Analytics.', 'Tối ưu khung giờ giao dịch có Winrate cao nhất của riêng bạn.'] },
+  { id: 'p2', tier: 'pro', tierLabel: 'CAO CẤP', duration: 'Chiến lược Quỹ · 50 phút', tag: 'Prop Firm $200.000',
+    title: 'Chiến Lược Thi Đỗ Quỹ Prop Firm & Bảo Toàn Max Drawdown',
+    desc: 'Công thức chia nhỏ rủi ro 0.25%–0.5%/lệnh, kiểm soát Daily Loss Limit và tận dụng chuỗi thắng để vượt qua vòng 1 & vòng 2 quỹ quốc tế.',
+    points: ['Luật thép: dừng giao dịch ngay khi lỗ 2 lệnh liên tiếp hoặc chạm -1.5% ngày.', 'Giảm một nửa khối lượng khi tài khoản âm >2% để bảo vệ Drawdown.', 'Kết hợp EA SmartGold hỗ trợ quản trị lệnh tự động kỷ luật.'] },
+  { id: 'p3', tier: 'pro', tierLabel: 'CAO CẤP', duration: 'Thực chiến Vĩ mô · 45 phút', tag: 'Tin Đỏ & Liên Thị Trường',
+    title: 'Giao Dịch Quanh Tin Đỏ USD (CPI, NFP, FOMC) Với Trợ Lý AI',
+    desc: 'Cách dùng tab Tin tức Vĩ Mô + Trợ lý AI phân tích kịch bản Actual vs Forecast cho Vàng (XAUUSD) mà không bị giãn spread quét SL.',
+    points: ['Tránh vào lệnh mới trước tin đỏ mạnh 15–30 phút.', 'Đọc nhanh kết luận AI BUY/SELL theo độ lệch Actual so với Forecast.', 'Chờ nến M5 đầu tiên sau tin đóng cửa ổn định rồi mới tìm điểm vào.'] },
+];
+
+let currentFilter = 'all';
+let activeLesson = null;
+let completedIds = JSON.parse(localStorage.getItem('completedCourses') || '[]');
+
+function applyTheme() {
+  const light = localStorage.getItem('theme') === 'light';
+  document.body.classList.toggle('light-theme', light);
+  document.getElementById('themeBtn').textContent = light ? '🌙 Tối' : '☀️ Sáng';
+}
+function toggleTheme() {
+  localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'dark' : 'light');
+  applyTheme();
+}
+
+function renderFilterBar() {
+  const counts = {
+    all: COURSES.length,
+    basic: COURSES.filter(c => c.tier === 'basic').length,
+    mid: COURSES.filter(c => c.tier === 'mid').length,
+    adv: COURSES.filter(c => c.tier === 'adv').length,
+    pro: COURSES.filter(c => c.tier === 'pro').length,
+  };
+  const tabs = [
+    { key: 'all', label: 'TẤT CẢ', dot: '' },
+    { key: 'basic', label: 'SƠ CẤP', dot: '🟢' },
+    { key: 'mid', label: 'TRUNG CẤP', dot: '🔵' },
+    { key: 'adv', label: 'TRUNG CẤP CHUYÊN SÂU', dot: '🟣' },
+    { key: 'pro', label: 'CAO CẤP', dot: '👑' },
+  ];
+  document.getElementById('filterBar').innerHTML = tabs.map(t => `
+    <button class="filter-btn ${currentFilter === t.key ? 'active' : ''}" onclick="filterTier('${t.key}')">
+      ${t.dot} ${t.label} <span class="f-count">${counts[t.key]}</span>
+    </button>`).join('');
+}
+
+function visualForTier(tier) {
+  if (tier === 'basic') {
+    return `<div class="cb-visual">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="width:9px;height:28px;border-radius:4px;background:#10b981;display:inline-block"></span>
+        <span style="width:9px;height:20px;border-radius:4px;background:#f59e0b;display:inline-block"></span>
+        <span style="width:9px;height:32px;border-radius:4px;background:#10b981;display:inline-block"></span>
+      </div>
+      <div style="font-size:11px;line-height:1.4"><strong>NẾN &amp; THANG GIÁ</strong><div style="opacity:.75">VAH · MGCB · VAL</div></div>
+    </div>`;
+  }
+  if (tier === 'mid') {
+    return `<div class="cb-visual"><div class="cb-visual-grid">
+      <span>Bóng Trái (SL)</span><span style="color:#60a5fa;text-align:right">Buy/Sell Stop</span>
+      <span>Bóng Phải &amp; QM</span><span style="color:#34d399;text-align:right">Đếm BO 4-5</span>
+    </div></div>`;
+  }
+  if (tier === 'adv') {
+    return `<div class="cb-visual"><div class="cb-visual-grid">
+      <span>CONFIRM 2 CHẾ ĐỘ</span><span style="color:#c084fc;text-align:right">FVG / Box</span>
+      <span>Quét Đa Khung</span><span style="color:#34d399;text-align:right">TP 5/6 – 6/6</span>
+    </div></div>`;
+  }
+  return `<div class="cb-visual">
+    <span style="font-size:22px">👑</span>
+    <div style="font-size:11px;line-height:1.4"><strong style="color:#fbbf24">PROP FIRM $200.000</strong><div style="opacity:.8">Bảo toàn Max Drawdown</div></div>
+  </div>`;
+}
+
+function renderCourses() {
+  const list = currentFilter === 'all' ? COURSES : COURSES.filter(c => c.tier === currentFilter);
+  document.getElementById('courseGrid').innerHTML = list.map(c => {
+    const done = completedIds.includes(c.id);
+    return `<div class="card tier-${c.tier}" onclick="openLesson('${c.id}')">
+      <div class="card-banner">
+        <div class="cb-top"><span class="cb-tag">${c.tierLabel}</span><span class="cb-dur">⏱ ${c.duration}</span></div>
+        ${visualForTier(c.tier)}
+        <div class="cb-bottom"><span>${c.tag}</span><span class="cb-video">${done ? '✓ Đã học' : '▶ Chi tiết'}</span></div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${c.title}</div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-foot">
+          <span class="card-lvl">▤ ${c.tierLabel}</span>
+          <span class="card-more">Khám phá →</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterTier(tier) {
+  currentFilter = tier;
+  renderFilterBar();
+  renderCourses();
+}
+
+function openLesson(id) {
+  activeLesson = COURSES.find(c => c.id === id);
+  if (!activeLesson) return;
+  document.getElementById('mTier').textContent = `${activeLesson.tierLabel} · ${activeLesson.duration}`;
+  document.getElementById('mTitle').textContent = activeLesson.title;
+  document.getElementById('mBody').innerHTML = `
+    <p>${activeLesson.desc}</p>
+    <h4>🎯 Nội dung trọng tâm</h4>
+    <ul>${activeLesson.points.map(p => `<li>${p}</li>`).join('')}</ul>
+    <h4>🛠 Bài tập thực hành trên Công cụ</h4>
+    <p>Mở trang <strong>Công cụ (Biểu đồ)</strong>, chọn cặp <strong>XAUUSD</strong> khung M5/M15, bật lớp <em>${activeLesson.tag}</em> và thử quét bằng <strong>AI SWING / SCALPING / HYBRID</strong> để đối chiếu trực tiếp.</p>`;
+  syncModalBtn();
+  document.getElementById('lessonModal').classList.add('open');
+}
+function syncModalBtn() {
+  const done = activeLesson && completedIds.includes(activeLesson.id);
+  document.getElementById('mMarkBtn').textContent = done ? '✓ Đã hoàn thành' : '✓ Đánh dấu đã học';
+  document.getElementById('mStatus').textContent = `Tiến độ của bạn: ${completedIds.length}/${COURSES.length} bài`;
+}
+function toggleCompleted() {
+  if (!activeLesson) return;
+  if (completedIds.includes(activeLesson.id)) completedIds = completedIds.filter(x => x !== activeLesson.id);
+  else completedIds.push(activeLesson.id);
+  localStorage.setItem('completedCourses', JSON.stringify(completedIds));
+  syncModalBtn();
+  renderCourses();
+}
+function closeModal() { document.getElementById('lessonModal').classList.remove('open'); }
+
+applyTheme();
+renderFilterBar();
+renderCourses();
+</script>
+</body>
+</html>

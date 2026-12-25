@@ -973,6 +973,53 @@ let aiVoiceEnabled = true;
 let lastVoiceText = '';
 let aiHistory = [];
 let isAiBusy = false;
+let scanAnimState = { phase: 'idle', mode: 'swing', progress: 1, startTime: 0, t: 0 };
+let scanAnimRaf = null;
+
+function stopScanAnim() {
+  if (scanAnimRaf) { cancelAnimationFrame(scanAnimRaf); scanAnimRaf = null; }
+  scanAnimState = { phase: 'idle', mode: scanAnimState.mode, progress: 1, startTime: 0, t: 0 };
+}
+
+function startScanRadar(mode) {
+  stopScanAnim();
+  const t0 = performance.now();
+  scanAnimState = { phase: 'scanning', mode, progress: 0, startTime: t0, t: t0 };
+  const tick = (now) => {
+    if (scanAnimState.phase !== 'scanning') return;
+    scanAnimState.t = now;
+    redrawOverlay();
+    scanAnimRaf = requestAnimationFrame(tick);
+  };
+  scanAnimRaf = requestAnimationFrame(tick);
+}
+
+function startScanReveal(mode) {
+  stopScanAnim();
+  const t0 = performance.now();
+  const revealMs = 1100;
+  const pulseEndMs = 5200;
+  scanAnimState = { phase: 'revealing', mode, progress: 0, startTime: t0, t: t0 };
+  const tick = (now) => {
+    const elapsed = now - t0;
+    scanAnimState.t = now;
+    if (elapsed < revealMs) {
+      scanAnimState.phase = 'revealing';
+      scanAnimState.progress = elapsed / revealMs;
+      redrawOverlay();
+      scanAnimRaf = requestAnimationFrame(tick);
+    } else if (elapsed < pulseEndMs) {
+      scanAnimState.phase = 'pulse';
+      scanAnimState.progress = 1;
+      redrawOverlay();
+      scanAnimRaf = requestAnimationFrame(tick);
+    } else {
+      stopScanAnim();
+      redrawOverlay();
+    }
+  };
+  scanAnimRaf = requestAnimationFrame(tick);
+}
 
 const TF_SECONDS = { M1: 60, M3: 180, M5: 300, M15: 900, M30: 1800, H1: 3600, H2: 7200, H4: 14400, D1: 86400 };
 
@@ -1040,7 +1087,7 @@ function redrawOverlay() {
     priceChart, candleSeries, candles: lastCandles, symbol: currentLabel,
     isLight: isLightTheme, activeLayers,
     vp: cachedVP, boxes: cachedBoxes, pivots: cachedPivots,
-    aiScan: currentAiScan, aiScanVisible,
+    aiScan: currentAiScan, aiScanVisible, scanAnim: scanAnimState,
   });
 }
 
@@ -1333,6 +1380,8 @@ async function runAiScan(mode) {
   const origLabel = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '⏳ Đang quét AI...';
+  const scanStartMs = performance.now();
+  startScanRadar(mode);
 
   try {
     // Mở tab Hỏi AI bên phải để user thấy kết quả ngay
@@ -1397,6 +1446,10 @@ async function runAiScan(mode) {
       scanResult.source = 'local-fallback';
     }
 
+    // Bảo đảm tia Radar quét tối thiểu 900ms cho mượt mắt kể cả khi API trả về rất nhanh
+    const elapsedScan = performance.now() - scanStartMs;
+    if (elapsedScan < 900) await new Promise(r => setTimeout(r, 900 - elapsedScan));
+
     currentAiScan = scanResult;
     aiScanVisible = true;
     document.getElementById('btnScanEye').textContent = '👁';
@@ -1411,8 +1464,8 @@ async function runAiScan(mode) {
     document.getElementById('scanStatusText').textContent = pillText;
     document.getElementById('scanStatusPill').classList.add('show');
 
-    // Vẽ lên biểu đồ
-    redrawOverlay();
+    // Vẽ kết quả với hiệu ứng Reveal: chớp Pivot + đường Entry -> TP chạy mượt + Entry Pulse
+    startScanReveal(mode);
 
     // Xuất bài phân tích chi tiết vào khung AI Chat bên phải
     const srcHeader = scanResult.source === 'deepseek-ai'
@@ -1429,6 +1482,8 @@ async function runAiScan(mode) {
       showAndSpeakVoice(`TRADING AI · ${modeLabel}`, scanResult.voice_summary);
     }
   } catch (err) {
+    stopScanAnim();
+    redrawOverlay();
     console.error('runAiScan error:', err);
     appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
   } finally {
@@ -1525,6 +1580,7 @@ function toggleAiScanVisibility() {
   redrawOverlay();
 }
 function clearAiScan() {
+  stopScanAnim();
   currentAiScan = null;
   document.getElementById('scanStatusPill').classList.remove('show');
   redrawOverlay();

@@ -1599,6 +1599,11 @@ function toggleAiVoice() {
     closeVoiceCard();
   }
 }
+let currentVoiceAudio = null;
+function stopAllVoice() {
+  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch {} }
+  if (currentVoiceAudio) { try { currentVoiceAudio.pause(); currentVoiceAudio.src = ''; } catch {} currentVoiceAudio = null; }
+}
 function showAndSpeakVoice(title, text) {
   lastVoiceText = text;
   document.getElementById('voiceTitle').textContent = title;
@@ -1607,22 +1612,34 @@ function showAndSpeakVoice(title, text) {
   speakVietnamese(text);
 }
 function speakVietnamese(text) {
-  if (!('speechSynthesis' in window) || !text) return;
+  if (!text) return;
+  stopAllVoice();
   try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'vi-VN';
-    u.rate = 1.04;
-    const voices = window.speechSynthesis.getVoices();
-    const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
-    if (vi) u.voice = vi;
-    window.speechSynthesis.speak(u);
-  } catch {}
+    // 1. Nếu trình duyệt (VD: Microsoft Edge) có sẵn giọng tiếng Việt thật (HoaiMy / vi-VN) thì dùng ngay
+    if ('speechSynthesis' in window) {
+      const voices = window.speechSynthesis.getVoices() || [];
+      const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
+      if (vi) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'vi-VN';
+        u.voice = vi;
+        u.rate = 1.04;
+        window.speechSynthesis.speak(u);
+        return;
+      }
+    }
+    // 2. Chrome Windows không có giọng vi-VN -> phát MP3 giọng tiếng Việt chuẩn từ /api/tts (không rơi về giọng tiếng Anh!)
+    const audioUrl = API_BASE + '/api/tts?text=' + encodeURIComponent(text);
+    currentVoiceAudio = new Audio(audioUrl);
+    currentVoiceAudio.play().catch(err => console.warn('TTS audio playback blocked:', err));
+  } catch (e) {
+    console.warn('speakVietnamese error:', e);
+  }
 }
 function replayVoice() { if (lastVoiceText) speakVietnamese(lastVoiceText); }
 function closeVoiceCard() {
   document.getElementById('voiceCard').classList.remove('show');
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  stopAllVoice();
 }
 
 // ── INTEGRATED AI CHAT PANEL ─────────────────────────────────────────────────

@@ -295,6 +295,31 @@
   .scan-btn.scalping { background: linear-gradient(135deg, #f59e0b, #ea580c); }
   .scan-btn.hybrid   { background: linear-gradient(135deg, #a855f7, #ec4899); }
   .scan-btn.pattern  { background: linear-gradient(135deg, #10b981, #0d9488); }
+  .scan-btn.watching {
+    box-shadow: 0 0 0 2px rgba(16,185,129,0.95), 0 0 18px rgba(16,185,129,0.55);
+    animation: watchGlow 2s infinite ease-in-out;
+  }
+  .watch-live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #4ade80; box-shadow: 0 0 8px #4ade80;
+    animation: watchBlink 1.2s infinite ease-in-out;
+  }
+  @keyframes watchGlow {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(16,185,129,0.95), 0 0 14px rgba(16,185,129,0.45); }
+    50%      { box-shadow: 0 0 0 3px rgba(52,211,153,1),    0 0 24px rgba(16,185,129,0.85); }
+  }
+  @keyframes watchBlink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+  .watch-count-badge {
+    display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+    background: rgba(16,185,129,0.22); border: 1px solid rgba(52,211,153,0.55);
+    color: #6ee7b7; font-size: 10.5px; font-weight: 700; margin: 0 4px;
+  }
+  .watch-stop-btn {
+    color: #f87171 !important; font-size: 11px !important; font-weight: 700;
+    border: 1px solid rgba(248,113,113,0.45) !important; border-radius: 999px;
+    padding: 2px 8px !important; background: rgba(239,68,68,0.12) !important;
+  }
+  .watch-stop-btn:hover { background: rgba(239,68,68,0.28) !important; color: #fff !important; }
   .voice-toggle-btn {
     padding: 7px 13px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
     border: 1px solid rgba(56,189,248,0.4); background: rgba(15,23,42,0.85); color: #e2e8f0;
@@ -711,6 +736,7 @@
           <div class="scanner-dock-wrap">
             <div class="scan-status-pill" id="scanStatusPill">
               <span id="scanStatusText"></span>
+              <button onclick="stopAutoWatch()" id="btnStopWatch" class="watch-stop-btn" title="Dừng quét ngầm tự động" style="display:none;">⏹ Dừng</button>
               <button onclick="createTelegramAlert()" title="Báo Telegram khi giá chạm Entry" style="color:#38bdf8;font-size:11px;font-weight:700;border:1px solid rgba(56,189,248,0.4);border-radius:999px;padding:2px 8px;">🔔 Báo TG</button>
               <button onclick="saveAiScanToJournal()" title="Lưu setup này vào Nhật ký AI để chấm Winrate" style="color:#34d399;font-size:11px;font-weight:700;border:1px solid rgba(52,211,153,0.4);border-radius:999px;padding:2px 8px;">💾 Lưu Journal</button>
               <button onclick="toggleAiScanVisibility()" id="btnScanEye" title="Ẩn/Hiện trên chart">👁</button>
@@ -1104,6 +1130,7 @@ function changeTimeframe(tf, btn) {
   document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   currentTimeframe = tf;
+  clearAiScan();
   loadChart();
 }
 function toggleLayer(name, btn) {
@@ -1365,21 +1392,192 @@ async function loadChart() {
   statusEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN')}`;
 }
 
-// ── AI SCANNER (SWING / SCALPING / HYBRID / MÔ HÌNH GIÁ) + AI VOICE ─────────
-async function runAiScan(mode) {
+// ── AI SCANNER (SWING / SCALPING / HYBRID / MÔ HÌNH GIÁ) + AUTO-WATCH + AI VOICE ─
+const SCAN_BTN_MAP    = { swing: 'btnScanSwing', scalping: 'btnScanScalping', hybrid: 'btnScanHybrid', pattern: 'btnScanPattern' };
+const SCAN_BTN_LABELS = { swing: '✨ SWING', scalping: '⚡ SCALPING', hybrid: '◈ HYBRID', pattern: '△ MÔ HÌNH GIÁ' };
+const SCAN_MODE_NAMES = { swing: 'SWING', scalping: 'SCALPING', hybrid: 'HYBRID', pattern: 'MÔ HÌNH GIÁ' };
+const MAX_WATCH_SIGNALS = 5;
+const WATCH_POLL_MS     = 15000;
+let activeWatch         = null; // { mode, symbol, label, tf, count, max, lastBarTime, lastCheckedBarTime, lastDir, lastEntry, lastPattern, timerId, checking }
+let origDocTitle        = document.title;
+let titleFlashTimer     = null;
+
+function playAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1174.66]; // A5 -> D6
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const t0 = ctx.currentTime + idx * 0.14;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.24);
+    });
+    setTimeout(() => { try { ctx.close(); } catch {} }, 800);
+  } catch {}
+}
+
+function flashTabTitle(msg) {
+  if (titleFlashTimer) { clearTimeout(titleFlashTimer); titleFlashTimer = null; }
+  document.title = msg;
+  titleFlashTimer = setTimeout(() => { document.title = origDocTitle; titleFlashTimer = null; }, 7000);
+}
+
+function updateWatchButtonsUI() {
+  Object.keys(SCAN_BTN_MAP).forEach((m) => {
+    const el = document.getElementById(SCAN_BTN_MAP[m]);
+    if (!el) return;
+    if (activeWatch && activeWatch.mode === m && activeWatch.timerId) {
+      el.classList.add('watching');
+      el.innerHTML = `<span class="watch-live-dot"></span> ${SCAN_BTN_LABELS[m]} (${activeWatch.count}/${activeWatch.max})`;
+      el.title = `Đang quét ngầm ${SCAN_MODE_NAMES[m]} (${activeWatch.count}/${activeWatch.max}) — bấm lại để dừng`;
+    } else {
+      el.classList.remove('watching');
+      el.innerHTML = SCAN_BTN_LABELS[m];
+      el.title = `Quét ${SCAN_MODE_NAMES[m]} và tự động theo dõi tín hiệu mới`;
+    }
+  });
+  const stopBtn = document.getElementById('btnStopWatch');
+  if (stopBtn) stopBtn.style.display = (activeWatch && activeWatch.timerId) ? 'inline-flex' : 'none';
+}
+
+function buildScanPillHtml(mode, scanResult, watchState) {
+  const f = (v) => ChartEngine.fmtPrice(v, currentLabel);
+  const modeLabel = SCAN_MODE_NAMES[mode] || mode.toUpperCase();
+  const confTag = scanResult.confidence ? ` · ${scanResult.confidence}%` : '';
+  const tp1Txt = scanResult.tp1 ? f(scanResult.tp1) : '—';
+  const tp2Txt = scanResult.tp2 ? f(scanResult.tp2) : (scanResult.tp1 ? f(scanResult.tp1) : '—');
+  const coreText = mode === 'pattern'
+    ? `SIGNAL MỚI · ${modeLabel} (${currentTimeframe}) · ${(scanResult.pattern_name || 'CHANNEL').toUpperCase()} · Biên ${f(scanResult.lower_bound)} – ${f(scanResult.upper_bound)}`
+    : `SIGNAL MỚI · ${scanResult.order_type || scanResult.direction} ${f(scanResult.entry)} · SL ${f(scanResult.sl)} · TP1 ${tp1Txt} · TP2 ${tp2Txt}${confTag}`;
+  if (watchState && watchState.timerId) {
+    const remain = Math.max(0, watchState.max - watchState.count);
+    return `${coreText} <span class="watch-count-badge">${watchState.count}/${watchState.max}</span> <span style="color:#94a3b8;font-weight:500;">Đang theo dõi ngầm — còn ${remain} signal trong phiên này.</span>`;
+  }
+  if (watchState && watchState.count >= watchState.max) {
+    return `${coreText} <span class="watch-count-badge">${watchState.count}/${watchState.max}</span> <span style="color:#fbbf24;font-weight:500;">Đã đủ ${watchState.max} signal phiên này.</span>`;
+  }
+  return coreText;
+}
+
+function stopAutoWatch(silent = false) {
+  if (!activeWatch) { updateWatchButtonsUI(); return; }
+  const prevModeName = SCAN_MODE_NAMES[activeWatch.mode] || activeWatch.mode.toUpperCase();
+  const prevCount = activeWatch.count;
+  const prevMax = activeWatch.max;
+  if (activeWatch.timerId) clearInterval(activeWatch.timerId);
+  activeWatch = null;
+  updateWatchButtonsUI();
+  if (!silent && currentAiScan) {
+    const pillEl = document.getElementById('scanStatusText');
+    if (pillEl) pillEl.innerHTML = buildScanPillHtml(currentAiScan.mode || 'swing', currentAiScan, null);
+    appendAiMessage('assistant', `⏹ **Đã dừng quét ngầm ${prevModeName}** (${prevCount}/${prevMax} signal). Bấm lại bất kỳ nút quét nào để theo dõi tiếp.`);
+  }
+}
+
+function startAutoWatch(mode, scanResult) {
+  if (activeWatch && activeWatch.timerId) clearInterval(activeWatch.timerId);
+  const lastBar = lastCandles.length ? lastCandles[lastCandles.length - 1] : null;
+  activeWatch = {
+    mode,
+    symbol: currentSymbol,
+    label: currentLabel,
+    tf: currentTimeframe,
+    count: 1,
+    max: MAX_WATCH_SIGNALS,
+    lastBarTime: lastBar ? lastBar.time : 0,
+    lastCheckedBarTime: lastBar ? lastBar.time : 0,
+    lastDir: scanResult.direction || '',
+    lastEntry: Number(scanResult.entry || (lastBar ? lastBar.close : 0)),
+    lastPattern: scanResult.pattern_name || '',
+    timerId: setInterval(silentWatchTick, WATCH_POLL_MS),
+    checking: false,
+  };
+  updateWatchButtonsUI();
+  const pillEl = document.getElementById('scanStatusText');
+  if (pillEl) pillEl.innerHTML = buildScanPillHtml(mode, scanResult, activeWatch);
+}
+
+async function silentWatchTick() {
+  if (!activeWatch || activeWatch.checking || !window.ChartEngine || !lastCandles.length) return;
+  if (activeWatch.symbol !== currentSymbol || activeWatch.tf !== currentTimeframe) {
+    stopAutoWatch(true);
+    return;
+  }
+  if (activeWatch.count >= activeWatch.max) {
+    if (activeWatch.timerId) clearInterval(activeWatch.timerId);
+    activeWatch.timerId = null;
+    updateWatchButtonsUI();
+    return;
+  }
+
+  const last = lastCandles[lastCandles.length - 1];
+  const atr = Math.max(ChartEngine.calcATR(lastCandles, 14) || 0, 1e-6);
+  const hasNewBar = last.time > activeWatch.lastCheckedBarTime;
+  const priceMovedFar = Math.abs(last.close - activeWatch.lastEntry) >= 1.2 * atr;
+  if (!hasNewBar && !priceMovedFar) return;
+
+  activeWatch.lastCheckedBarTime = last.time;
+  const candidate = ChartEngine.buildLocalScanFallback(activeWatch.mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
+  if (!candidate) return;
+
+  let isNewSignal = false;
+  if (activeWatch.mode === 'pattern') {
+    const patChanged = candidate.pattern_name && candidate.pattern_name !== activeWatch.lastPattern;
+    const dirFlipped = candidate.direction && candidate.direction !== activeWatch.lastDir && last.time > activeWatch.lastBarTime;
+    isNewSignal = !!(patChanged || dirFlipped);
+  } else {
+    const dirFlipped = candidate.direction && candidate.direction !== activeWatch.lastDir;
+    const entryShifted = last.time > activeWatch.lastBarTime && Math.abs(Number(candidate.entry || last.close) - activeWatch.lastEntry) >= 0.55 * atr;
+    isNewSignal = !!(dirFlipped || entryShifted);
+  }
+  if (!isNewSignal) return;
+
+  activeWatch.checking = true;
+  try {
+    await runAiScan(activeWatch.mode, { isAuto: true });
+  } finally {
+    if (activeWatch) activeWatch.checking = false;
+  }
+}
+
+async function runAiScan(mode, opts = {}) {
+  const isAuto = !!(opts && opts.isAuto);
   if (!window.ChartEngine) {
-    appendAiMessage('assistant', '⚠️ Thiếu file `js/chart-engine.js` trên web. Hãy upload file `js/chart-engine.js` lên GitHub rồi tải lại trang (Ctrl+F5).');
+    if (!isAuto) appendAiMessage('assistant', '⚠️ Thiếu file `js/chart-engine.js` trên web. Hãy upload file `js/chart-engine.js` lên GitHub rồi tải lại trang (Ctrl+F5).');
     return;
   }
   if (!lastCandles.length) {
-    appendAiMessage('assistant', '⚠️ Chưa có dữ liệu nến để quét. Hãy chờ biểu đồ tải xong.');
+    if (!isAuto) appendAiMessage('assistant', '⚠️ Chưa có dữ liệu nến để quét. Hãy chờ biểu đồ tải xong.');
     return;
   }
-  const btnMap = { swing: 'btnScanSwing', scalping: 'btnScanScalping', hybrid: 'btnScanHybrid', pattern: 'btnScanPattern' };
-  const btn = document.getElementById(btnMap[mode]);
-  const origLabel = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '⏳ Đang quét AI...';
+
+  // Nếu người dùng bấm lại đúng nút đang quét ngầm -> Dừng theo dõi
+  if (!isAuto && activeWatch && activeWatch.mode === mode && activeWatch.timerId) {
+    stopAutoWatch(false);
+    return;
+  }
+  // Nếu chuyển sang chế độ quét khác -> Dừng phiên cũ
+  if (!isAuto && activeWatch && activeWatch.mode !== mode) {
+    stopAutoWatch(true);
+  }
+
+  const reqSymbol = currentSymbol;
+  const reqTf = currentTimeframe;
+  const btn = document.getElementById(SCAN_BTN_MAP[mode]);
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = isAuto ? '📡 Phát hiện signal mới...' : '⏳ Đang quét AI...';
+  }
   const scanStartMs = performance.now();
   startScanRadar(mode);
 
@@ -1446,6 +1644,16 @@ async function runAiScan(mode) {
       scanResult.source = 'local-fallback';
     }
 
+    // Nếu trong lúc gọi API user đã đổi mã/khung hoặc bấm dừng quét ngầm -> hủy kết quả cũ
+    if (currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
+      stopScanAnim();
+      return;
+    }
+    if (isAuto && (!activeWatch || activeWatch.mode !== mode || !activeWatch.timerId)) {
+      stopScanAnim();
+      return;
+    }
+
     // Bảo đảm tia Radar quét tối thiểu 900ms cho mượt mắt kể cả khi API trả về rất nhanh
     const elapsedScan = performance.now() - scanStartMs;
     if (elapsedScan < 900) await new Promise(r => setTimeout(r, 900 - elapsedScan));
@@ -1454,41 +1662,65 @@ async function runAiScan(mode) {
     aiScanVisible = true;
     document.getElementById('btnScanEye').textContent = '👁';
 
+    // Cập nhật trạng thái Auto-Watch
+    const modeLabel = SCAN_MODE_NAMES[mode] || mode.toUpperCase();
+    const lastBarNow = lastCandles.length ? lastCandles[lastCandles.length - 1] : last;
+    if (!isAuto) {
+      startAutoWatch(mode, scanResult);
+    } else if (activeWatch) {
+      activeWatch.count += 1;
+      activeWatch.lastBarTime = lastBarNow ? lastBarNow.time : activeWatch.lastBarTime;
+      activeWatch.lastCheckedBarTime = activeWatch.lastBarTime;
+      activeWatch.lastDir = scanResult.direction || activeWatch.lastDir;
+      activeWatch.lastEntry = Number(scanResult.entry || activeWatch.lastEntry);
+      activeWatch.lastPattern = scanResult.pattern_name || activeWatch.lastPattern;
+      if (activeWatch.count >= activeWatch.max && activeWatch.timerId) {
+        clearInterval(activeWatch.timerId);
+        activeWatch.timerId = null;
+      }
+      playAlertChime();
+      flashTabTitle(`🔔 ${modeLabel} ${scanResult.direction || ''} ${currentLabel} (${activeWatch.count}/${activeWatch.max})`);
+      updateWatchButtonsUI();
+    }
+
     // Status pill phía trên thanh dock
-    const f = (v) => ChartEngine.fmtPrice(v, currentLabel);
-    const modeLabel = { swing: 'SWING', scalping: 'SCALPING', hybrid: 'HYBRID', pattern: 'MÔ HÌNH GIÁ' }[mode] || mode.toUpperCase();
-    const confTag = scanResult.confidence ? ` · ${scanResult.confidence}%` : '';
-    const pillText = mode === 'pattern'
-      ? `${modeLabel} (${currentTimeframe}) · ${(scanResult.pattern_name || 'CHANNEL').toUpperCase()} · Biên ${f(scanResult.lower_bound)} – ${f(scanResult.upper_bound)}`
-      : `${modeLabel} ${currentTimeframe} · ${scanResult.order_type || scanResult.direction} ${f(scanResult.entry)} · SL ${f(scanResult.sl)} · TP ${f(scanResult.tp2 || scanResult.tp1)}${confTag}`;
-    document.getElementById('scanStatusText').textContent = pillText;
+    document.getElementById('scanStatusText').innerHTML = buildScanPillHtml(mode, scanResult, activeWatch);
     document.getElementById('scanStatusPill').classList.add('show');
 
     // Vẽ kết quả với hiệu ứng Reveal: chớp Pivot + đường Entry -> TP chạy mượt + Entry Pulse
     startScanReveal(mode);
 
     // Xuất bài phân tích chi tiết vào khung AI Chat bên phải
+    const autoPrefix = isAuto && activeWatch
+      ? `🔔 **[QUÉT NGẦM · SIGNAL MỚI ${activeWatch.count}/${activeWatch.max}]**\n`
+      : `📡 **[BẬT THEO DÕI NGẦM ${modeLabel} · 1/${MAX_WATCH_SIGNALS}]**\n`;
     const srcHeader = scanResult.source === 'deepseek-ai'
       ? `🧠 **DeepSeek AI (${scanResult.model_used || 'chat'})**${scanResult.confidence ? ` · Độ tin cậy **${scanResult.confidence}%**` : ''}`
       : `⚙ **Chế độ dự phòng kỹ thuật** _(chưa kết nối /api/ai-scan)_`;
     const warnLine = scanResult.news_warning ? `\n⚠️ **Cảnh báo tin đỏ:** ${scanResult.news_warning}` : '';
-    appendAiMessage('assistant', `${srcHeader}${warnLine}\n\n${scanResult.analysis_text || pillText}`);
+    const autoStopNote = (isAuto && activeWatch && activeWatch.count >= activeWatch.max)
+      ? `\n\n✅ _Đã đủ ${activeWatch.max}/${activeWatch.max} signal trong phiên — hệ thống tự động dừng quét ngầm._`
+      : '';
+    appendAiMessage('assistant', `${autoPrefix}${srcHeader}${warnLine}\n\n${scanResult.analysis_text || ''}${autoStopNote}`);
 
     // Trừ 1 Point nếu backend có bật quản lý Point
     spendPointForScan(`${modeLabel} ${currentLabel} ${currentTimeframe}`);
 
     // Đọc AI Voice nếu đang bật
     if (aiVoiceEnabled && scanResult.voice_summary) {
-      showAndSpeakVoice(`TRADING AI · ${modeLabel}`, scanResult.voice_summary);
+      const voiceTitle = isAuto && activeWatch
+        ? `TRADING AI · ${modeLabel} (${activeWatch.count}/${activeWatch.max})`
+        : `TRADING AI · ${modeLabel}`;
+      showAndSpeakVoice(voiceTitle, scanResult.voice_summary);
     }
   } catch (err) {
     stopScanAnim();
     redrawOverlay();
     console.error('runAiScan error:', err);
-    appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
+    if (!isAuto) appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = origLabel;
+    if (btn) btn.disabled = false;
+    updateWatchButtonsUI();
   }
 }
 
@@ -1580,6 +1812,7 @@ function toggleAiScanVisibility() {
   redrawOverlay();
 }
 function clearAiScan() {
+  stopAutoWatch(true);
   stopScanAnim();
   currentAiScan = null;
   document.getElementById('scanStatusPill').classList.remove('show');

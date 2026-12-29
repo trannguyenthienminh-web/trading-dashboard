@@ -1123,15 +1123,27 @@ function changeSymbol(btn, label, apiSym) {
   btn.classList.add('active');
   currentLabel = label;
   currentSymbol = apiSym;
+  lastCandles = [];
+  lastCandlesLoadOk = false;
+  lastCandlesLoadedAt = 0;
+  cachedVP = null;
+  cachedBoxes = [];
+  cachedPivots = [];
   clearAiScan();
-  loadChart();
+  loadChart(true);
 }
 function changeTimeframe(tf, btn) {
   document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   currentTimeframe = tf;
+  lastCandles = [];
+  lastCandlesLoadOk = false;
+  lastCandlesLoadedAt = 0;
+  cachedVP = null;
+  cachedBoxes = [];
+  cachedPivots = [];
   clearAiScan();
-  loadChart();
+  loadChart(true);
 }
 function toggleLayer(name, btn) {
   activeLayers[name] = !activeLayers[name];
@@ -1356,40 +1368,113 @@ async function fetchAPI(endpoint, opts) {
   } catch (e) { console.warn('API:', endpoint, e.message); return null; }
 }
 
-async function loadChart() {
+let chartLoadSeq = 0;
+let chartLoadInFlight = false;
+let lastCandlesLoadedAt = 0;
+let lastCandlesLoadOk = false;
+let lastCandleServerTime = 0;
+let lastCandleTickTime = 0;
+const CANDLE_MAX_AGE_MS = 90000; // Lần tải cũ quá 90 giây hoặc vừa lỗi tải -> chặn quét AI
+
+function isMarketWeekendClosed(label, nowMs) {
+  const sym = String(label || '').toUpperCase();
+  if (sym.includes('BTC') || sym.includes('ETH')) return false; // Crypto 24/7
+  const dt = new Date(nowMs);
+  const day = dt.getUTCDay(); // 0=CN, 5=T6, 6=T7
+  const mins = dt.getUTCHours() * 60 + dt.getUTCMinutes();
+  if (day === 6) return true;
+  if (day === 5 && mins >= 21 * 60 + 55) return true;
+  if (day === 0 && mins < 21 * 60 + 55) return true;
+  return false;
+}
+
+function getCandleFreshnessError() {
+  if (!lastCandles.length) return 'Chưa có dữ liệu nến để quét.';
+  if (!lastCandlesLoadOk || !lastCandlesLoadedAt) return 'Không tải được dữ liệu nến mới từ máy chủ.';
+  const nowMs = Date.now();
+  if ((nowMs - lastCandlesLoadedAt) > CANDLE_MAX_AGE_MS) {
+    return 'Dữ liệu biểu đồ đã cũ quá 90 giây chưa được cập nhật.';
+  }
+  const refNowSec = lastCandleServerTime > 0 ? lastCandleServerTime : Math.floor(nowMs / 1000);
+  const weekendClosed = isMarketWeekendClosed(currentLabel, nowMs);
+  const lastBar = lastCandles[lastCandles.length - 1];
+  const barSec = Number(lastBar && lastBar.time ? lastBar.time : 0);
+  if (barSec > 0) {
+    const tfSec = TF_SECONDS[currentTimeframe] || 300;
+    // Chặt hơn theo đúng khung thời gian: M5 tối đa 12 phút, M1 tối đa 7 phút, H1 tối đa 2h2p
+    const maxBarAgeSec = weekendClosed ? (72 * 3600) : Math.max(tfSec * 2 + 120, 420);
+    const barAgeSec = refNowSec - barSec;
+    if (barAgeSec > maxBarAgeSec) {
+      return `Nến thị trường cuối cùng đã cũ (${Math.round(barAgeSec / 60)} phút trước) — tạm chặn quét AI để tránh tín hiệu lỗi thời.`;
+    }
+  }
+  if (!weekendClosed && lastCandleTickTime > 0) {
+    const tickAgeSec = refNowSec - lastCandleTickTime;
+    if (tickAgeSec > 180) {
+      return `Tick giá thị trường đã cũ (${Math.round(tickAgeSec / 60)} phút trước) — tạm chặn quét AI.`;
+    }
+  }
+  return null;
+}
+
+function isCandleDataFresh() {
+  return getCandleFreshnessError() === null;
+}
+
+async function loadChart(force = false) {
+  // Nếu là vòng làm mới tự động 10s mà lượt trước chưa xong -> không hủy chồng lên lượt đang chạy
+  if (!force && chartLoadInFlight) return;
+  const mySeq = ++chartLoadSeq;
+  const reqSym = currentSymbol;
+  const reqTf = currentTimeframe;
+  chartLoadInFlight = true;
   const statusEl = document.getElementById('chartStatus');
   statusEl.textContent = 'Đang tải...';
-  const [data, prices, sigs] = await Promise.all([
-    fetchAPI(`/api/candles?symbol=${currentSymbol}&timeframe=${currentTimeframe}&limit=300`),
-    fetchAPI('/prices'),
-    cachedSignals.length ? Promise.resolve(cachedSignals) : fetchAPI('/api/signals'),
-  ]);
-  if (prices) lastPrices = prices;
-  if (Array.isArray(sigs)) cachedSignals = sigs;
+  try {
+    const [data, prices, sigs] = await Promise.all([
+      fetchAPI(`/api/candles?symbol=${reqSym}&timeframe=${reqTf}&limit=300`),
+      fetchAPI('/prices'),
+      cachedSignals.length ? Promise.resolve(cachedSignals) : fetchAPI('/api/signals'),
+    ]);
+    if (prices) lastPrices = prices;
+    if (Array.isArray(sigs)) cachedSignals = sigs;
 
-  if (!data || !data.candles || !data.candles.length) {
-    statusEl.textContent = '⚠️ Không lấy được nến';
-    return;
+    // Bỏ qua phản hồi đến muộn nếu user đã đổi mã/khung hoặc đã có lần tải mới hơn
+    if (mySeq !== chartLoadSeq || reqSym !== currentSymbol || reqTf !== currentTimeframe) {
+      return;
+    }
+
+    if (!data || !data.candles || !data.candles.length) {
+      lastCandlesLoadOk = false;
+      statusEl.textContent = '⚠️ Không lấy được nến mới (dữ liệu cũ)';
+      return;
+    }
+    const isFirst = lastCandles.length === 0;
+    lastCandles = data.candles;
+    lastCandlesLoadOk = true;
+    lastCandlesLoadedAt = Date.now();
+    lastCandleServerTime = Number(data.server_time || 0);
+    lastCandleTickTime = Number(data.tick_time || 0);
+    candleSeries.setData(lastCandles);
+
+    cachedVP    = ChartEngine.calcVolumeProfile(lastCandles, 36);
+    cachedBoxes = ChartEngine.calcBoxes(lastCandles);
+    cachedVwapS = ChartEngine.calcRollingVWAP(lastCandles, 20);
+    cachedVwapM = ChartEngine.calcRollingVWAP(lastCandles, 50);
+    cachedVwapL = ChartEngine.calcRollingVWAP(lastCandles, 144);
+    const pq    = ChartEngine.calcPivotsAndQM(lastCandles, 5);
+    cachedPivots = pq.pivots;
+    cachedQmMarkers = pq.markers;
+
+    renderSeriesAndMarkers();
+    updateHudOhlc(lastCandles[lastCandles.length - 1]);
+    if (activeLayers.setupBox) renderSetupMatrix();
+    if (isFirst) priceChart.timeScale().fitContent();
+    redrawOverlay();
+    statusEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN')}`;
+  } finally {
+    if (mySeq === chartLoadSeq) chartLoadInFlight = false;
   }
-  const isFirst = lastCandles.length === 0;
-  lastCandles = data.candles;
-  candleSeries.setData(lastCandles);
-
-  cachedVP    = ChartEngine.calcVolumeProfile(lastCandles, 36);
-  cachedBoxes = ChartEngine.calcBoxes(lastCandles);
-  cachedVwapS = ChartEngine.calcRollingVWAP(lastCandles, 20);
-  cachedVwapM = ChartEngine.calcRollingVWAP(lastCandles, 50);
-  cachedVwapL = ChartEngine.calcRollingVWAP(lastCandles, 144);
-  const pq    = ChartEngine.calcPivotsAndQM(lastCandles, 5);
-  cachedPivots = pq.pivots;
-  cachedQmMarkers = pq.markers;
-
-  renderSeriesAndMarkers();
-  updateHudOhlc(lastCandles[lastCandles.length - 1]);
-  if (activeLayers.setupBox) renderSetupMatrix();
-  if (isFirst) priceChart.timeScale().fitContent();
-  redrawOverlay();
-  statusEl.textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN')}`;
 }
 
 // ── AI SCANNER (SWING / SCALPING / HYBRID / MÔ HÌNH GIÁ) + AUTO-WATCH + AI VOICE ─
@@ -1398,9 +1483,89 @@ const SCAN_BTN_LABELS = { swing: '✨ SWING', scalping: '⚡ SCALPING', hybrid: 
 const SCAN_MODE_NAMES = { swing: 'SWING', scalping: 'SCALPING', hybrid: 'HYBRID', pattern: 'MÔ HÌNH GIÁ' };
 const MAX_WATCH_SIGNALS = 5;
 const WATCH_POLL_MS     = 15000;
-let activeWatch         = null; // { mode, symbol, label, tf, count, max, lastBarTime, lastCheckedBarTime, lastDir, lastEntry, lastPattern, timerId, checking }
+let activeWatch         = null; // { mode, symbol, label, tf, count, max, lastBarTime, lastCheckedBarTime, lastCheckedPrice, lastDir, lastEntry, lastSl, lastPattern, timerId, checking }
+let activeScanSeq       = 0;
+let activeScanAbort     = null;
 let origDocTitle        = document.title;
 let titleFlashTimer     = null;
+
+function cancelInFlightScan() {
+  activeScanSeq += 1;
+  if (activeScanAbort) {
+    try { activeScanAbort.abort(); } catch {}
+    activeScanAbort = null;
+  }
+  stopScanAnim();
+}
+
+function sanitizeScanLevels(scanResult, atr) {
+  if (!scanResult || !scanResult.entry) return scanResult;
+  const rawDir = String(scanResult.direction || '').trim().toUpperCase();
+  if (rawDir !== 'BUY' && rawDir !== 'SELL') return null;
+  const ot = String(scanResult.order_type || '').trim().toUpperCase();
+  if ((rawDir === 'BUY' && ot.includes('SELL')) || (rawDir === 'SELL' && ot.includes('BUY'))) return null;
+
+  const dir = rawDir;
+  const entry = Number(scanResult.entry);
+  let sl = Number(scanResult.sl || 0);
+  let tp1 = Number(scanResult.tp1 || 0);
+  let tp2 = Number(scanResult.tp2 || tp1 || 0);
+  const a = Math.max(Number(atr) || Math.abs(entry) * 0.002 || 1, 1e-6);
+  const d = window.ChartEngine ? ChartEngine.decimalsFor(currentLabel, entry) : 2;
+  const rd = (v) => Number(v.toFixed(d));
+  let adjusted = false;
+
+  if (dir === 'BUY') {
+    if (!(sl < entry)) { sl = rd(entry - a * 1.5); adjusted = true; }
+    const risk = Math.max(entry - sl, 1e-6);
+    if (!(tp1 > entry)) { tp1 = rd(entry + risk * 1.2); adjusted = true; }
+    if (!(tp2 > tp1))   { tp2 = rd(Math.max(entry + risk * 1.8, tp1 + risk * 0.6)); adjusted = true; }
+  } else {
+    if (!(sl > entry)) { sl = rd(entry + a * 1.5); adjusted = true; }
+    const risk = Math.max(sl - entry, 1e-6);
+    if (!(tp1 < entry)) { tp1 = rd(entry - risk * 1.2); adjusted = true; }
+    if (!(tp2 < tp1))   { tp2 = rd(Math.min(entry - risk * 1.8, tp1 - risk * 0.6)); adjusted = true; }
+  }
+  const finalRisk = Math.max(Math.abs(entry - sl), 1e-6);
+  scanResult.direction = dir;
+  scanResult.sl = sl;
+  scanResult.tp1 = tp1;
+  scanResult.tp2 = tp2;
+  scanResult.rr = Number((Math.abs(tp2 - entry) / finalRisk).toFixed(2));
+  if (adjusted) {
+    const f = (v) => window.ChartEngine ? ChartEngine.fmtPrice(v, currentLabel) : String(v);
+    const modeLabel = SCAN_MODE_NAMES[scanResult.mode] || String(scanResult.mode || 'AI').toUpperCase();
+    const otClean = ot || `${dir} MARKET`;
+    scanResult.analysis_text =
+      `📌 **KẾ HOẠCH ĐÃ CHUẨN HÓA · ${modeLabel} ${currentTimeframe} (${currentLabel})**\n` +
+      `• Lệnh đề xuất: **${otClean}** tại **${f(entry)}**\n` +
+      `• Dừng lỗ (SL): **${f(sl)}** (khoảng cách ${f(finalRisk)})\n` +
+      `• Chốt lời: TP1 **${f(tp1)}** · TP2 **${f(tp2)}** (R:R **1:${scanResult.rr}**)\n` +
+      `• Lưu ý: Các mức SL/TP gốc đã được kiểm định và chuẩn hóa lại cho đúng chiều ${dir}.\n` +
+      `_Tài liệu tham khảo, không phải khuyến nghị đầu tư._`;
+    scanResult.voice_summary = `Phân tích ${modeLabel} trên ${currentLabel}. Kịch bản ${dir === 'BUY' ? 'MUA' : 'BÁN'} tại ${f(entry)}, dừng lỗ ${f(sl)}, chốt lời TP1 ${f(tp1)}, TP2 ${f(tp2)}. Tỷ lệ R R 1 chia ${scanResult.rr}.`;
+  }
+  return scanResult;
+}
+
+function isScanResultGenuinelyNew(mode, scanResult, watch, atr) {
+  if (!watch || !scanResult) return true;
+  const a = Math.max(Number(atr) || 0, 1e-6);
+  const newDir = String(scanResult.direction || '').toUpperCase();
+  const newEntry = Number(scanResult.entry || 0);
+  const newSl = Number(scanResult.sl || 0);
+  const newPat = String(scanResult.pattern_name || '');
+
+  if (mode === 'pattern') {
+    const patChanged = newPat && newPat !== String(watch.lastPattern || '');
+    const dirFlipped = newDir && newDir !== String(watch.lastDir || '');
+    return !!(patChanged || dirFlipped);
+  }
+  const dirFlipped = newDir && newDir !== String(watch.lastDir || '');
+  const entryShifted = Math.abs(newEntry - Number(watch.lastEntry || 0)) >= 0.55 * a;
+  const slShifted = Math.abs(newSl - Number(watch.lastSl || 0)) >= 0.55 * a;
+  return !!(dirFlipped || entryShifted || slShifted);
+}
 
 function playAlertChime() {
   try {
@@ -1436,6 +1601,7 @@ function updateWatchButtonsUI() {
   Object.keys(SCAN_BTN_MAP).forEach((m) => {
     const el = document.getElementById(SCAN_BTN_MAP[m]);
     if (!el) return;
+    el.disabled = false;
     if (activeWatch && activeWatch.mode === m && activeWatch.timerId) {
       el.classList.add('watching');
       el.innerHTML = `<span class="watch-live-dot"></span> ${SCAN_BTN_LABELS[m]} (${activeWatch.count}/${activeWatch.max})`;
@@ -1470,6 +1636,7 @@ function buildScanPillHtml(mode, scanResult, watchState) {
 }
 
 function stopAutoWatch(silent = false) {
+  cancelInFlightScan();
   if (!activeWatch) { updateWatchButtonsUI(); return; }
   const prevModeName = SCAN_MODE_NAMES[activeWatch.mode] || activeWatch.mode.toUpperCase();
   const prevCount = activeWatch.count;
@@ -1496,8 +1663,10 @@ function startAutoWatch(mode, scanResult) {
     max: MAX_WATCH_SIGNALS,
     lastBarTime: lastBar ? lastBar.time : 0,
     lastCheckedBarTime: lastBar ? lastBar.time : 0,
-    lastDir: scanResult.direction || '',
+    lastCheckedPrice: lastBar ? lastBar.close : Number(scanResult.entry || 0),
+    lastDir: String(scanResult.direction || '').toUpperCase(),
     lastEntry: Number(scanResult.entry || (lastBar ? lastBar.close : 0)),
+    lastSl: Number(scanResult.sl || 0),
     lastPattern: scanResult.pattern_name || '',
     timerId: setInterval(silentWatchTick, WATCH_POLL_MS),
     checking: false,
@@ -1508,7 +1677,7 @@ function startAutoWatch(mode, scanResult) {
 }
 
 async function silentWatchTick() {
-  if (!activeWatch || activeWatch.checking || !window.ChartEngine || !lastCandles.length) return;
+  if (!activeWatch || activeWatch.checking || !window.ChartEngine || !isCandleDataFresh()) return;
   if (activeWatch.symbol !== currentSymbol || activeWatch.tf !== currentTimeframe) {
     stopAutoWatch(true);
     return;
@@ -1523,28 +1692,35 @@ async function silentWatchTick() {
   const last = lastCandles[lastCandles.length - 1];
   const atr = Math.max(ChartEngine.calcATR(lastCandles, 14) || 0, 1e-6);
   const hasNewBar = last.time > activeWatch.lastCheckedBarTime;
-  const priceMovedFar = Math.abs(last.close - activeWatch.lastEntry) >= 1.2 * atr;
+  const priceMovedFar = Math.abs(last.close - activeWatch.lastCheckedPrice) >= 1.2 * atr;
   if (!hasNewBar && !priceMovedFar) return;
 
   activeWatch.lastCheckedBarTime = last.time;
+  activeWatch.lastCheckedPrice = last.close;
   const candidate = ChartEngine.buildLocalScanFallback(activeWatch.mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
   if (!candidate) return;
 
   let isNewSignal = false;
   if (activeWatch.mode === 'pattern') {
     const patChanged = candidate.pattern_name && candidate.pattern_name !== activeWatch.lastPattern;
-    const dirFlipped = candidate.direction && candidate.direction !== activeWatch.lastDir && last.time > activeWatch.lastBarTime;
+    const dirFlipped = candidate.direction && candidate.direction !== activeWatch.lastDir && (hasNewBar || priceMovedFar);
     isNewSignal = !!(patChanged || dirFlipped);
   } else {
     const dirFlipped = candidate.direction && candidate.direction !== activeWatch.lastDir;
-    const entryShifted = last.time > activeWatch.lastBarTime && Math.abs(Number(candidate.entry || last.close) - activeWatch.lastEntry) >= 0.55 * atr;
+    const entryShifted = (hasNewBar || priceMovedFar) && Math.abs(Number(candidate.entry || last.close) - activeWatch.lastEntry) >= 0.55 * atr;
     isNewSignal = !!(dirFlipped || entryShifted);
   }
   if (!isNewSignal) return;
 
+  // Chống gọi AI lặp lại khi tín hiệu cục bộ vừa trùng ở lượt trước (cooldown 60s cho cùng chiều)
+  const candKey = `${candidate.direction || ''}|${candidate.pattern_name || ''}`;
+  if (activeWatch.lastDupKey === candKey && activeWatch.lastDupAt && (Date.now() - activeWatch.lastDupAt) < 60000 && !priceMovedFar) {
+    return;
+  }
+
   activeWatch.checking = true;
   try {
-    await runAiScan(activeWatch.mode, { isAuto: true });
+    await runAiScan(activeWatch.mode, { isAuto: true, candKey });
   } finally {
     if (activeWatch) activeWatch.checking = false;
   }
@@ -1552,24 +1728,36 @@ async function silentWatchTick() {
 
 async function runAiScan(mode, opts = {}) {
   const isAuto = !!(opts && opts.isAuto);
-  if (!window.ChartEngine) {
-    if (!isAuto) appendAiMessage('assistant', '⚠️ Thiếu file `js/chart-engine.js` trên web. Hãy upload file `js/chart-engine.js` lên GitHub rồi tải lại trang (Ctrl+F5).');
-    return;
-  }
-  if (!lastCandles.length) {
-    if (!isAuto) appendAiMessage('assistant', '⚠️ Chưa có dữ liệu nến để quét. Hãy chờ biểu đồ tải xong.');
-    return;
-  }
 
-  // Nếu người dùng bấm lại đúng nút đang quét ngầm -> Dừng theo dõi
+  // Luôn cho phép bấm lại đúng nút đang quét ngầm để DỪNG, kể cả khi nến đang lỗi/cũ
   if (!isAuto && activeWatch && activeWatch.mode === mode && activeWatch.timerId) {
     stopAutoWatch(false);
     return;
   }
-  // Nếu chuyển sang chế độ quét khác -> Dừng phiên cũ
-  if (!isAuto && activeWatch && activeWatch.mode !== mode) {
-    stopAutoWatch(true);
+
+  if (!window.ChartEngine) {
+    if (!isAuto) appendAiMessage('assistant', '⚠️ Thiếu file `js/chart-engine.js` trên web. Hãy upload file `js/chart-engine.js` lên GitHub rồi tải lại trang (Ctrl+F5).');
+    return;
   }
+  const freshErr = getCandleFreshnessError();
+  if (freshErr) {
+    if (!isAuto) appendAiMessage('assistant', `⚠️ ${freshErr}`);
+    return;
+  }
+
+  // Nếu quét tay (mới hoặc chuyển sang chế độ khác) -> Hủy mọi request đang chạy & dừng phiên cũ
+  if (!isAuto) {
+    if (activeWatch) stopAutoWatch(true);
+    else cancelInFlightScan();
+  }
+
+  const myScanSeq = ++activeScanSeq;
+  if (activeScanAbort) {
+    try { activeScanAbort.abort(); } catch {}
+  }
+  const ac = new AbortController();
+  activeScanAbort = ac;
+  const reqTimeout = setTimeout(() => { try { ac.abort(); } catch {} }, 40000);
 
   const reqSymbol = currentSymbol;
   const reqTf = currentTimeframe;
@@ -1591,21 +1779,28 @@ async function runAiScan(mode, opts = {}) {
     const closes = lastCandles.map(c => c.close);
     const lastValid = (arr) => {
       if (!arr) return null;
-      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined && !isNaN(arr[i])) return Number(arr[i].toFixed(4));
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined && !isNaN(arr[i])) return Number(arr[i].toFixed(6));
       return null;
     };
     const setupM = ChartEngine.evaluateSetupMatrix(lastCandles, cachedVP, cachedVwapS, cachedVwapM, cachedVwapL, lastPrices, currentLabel);
 
     const payload = {
       mode,
+      account: getScanAccount(),
+      prev_signal: (isAuto && activeWatch) ? {
+        direction: activeWatch.lastDir,
+        entry: activeWatch.lastEntry,
+        sl: activeWatch.lastSl,
+        pattern_name: activeWatch.lastPattern,
+      } : null,
       symbol: currentLabel,
       mt5_symbol: currentSymbol,
       timeframe: currentTimeframe,
       price: last.close,
-      atr: Number(atr.toFixed(4)),
-      vah: cachedVP ? Number(cachedVP.vah.toFixed(4)) : null,
-      poc: cachedVP ? Number(cachedVP.poc.toFixed(4)) : null,
-      val: cachedVP ? Number(cachedVP.val.toFixed(4)) : null,
+      atr: Number(atr.toFixed(8)),
+      vah: cachedVP ? Number(cachedVP.vah.toFixed(6)) : null,
+      poc: cachedVP ? Number(cachedVP.poc.toFixed(6)) : null,
+      val: cachedVP ? Number(cachedVP.val.toFixed(6)) : null,
       supply: cachedVP ? `${cachedVP.supply.low.toFixed(2)}-${cachedVP.supply.high.toFixed(2)}` : null,
       demand: cachedVP ? `${cachedVP.demand.low.toFixed(2)}-${cachedVP.demand.high.toFixed(2)}` : null,
       vwap_short: lastValid(cachedVwapS?.vwap),
@@ -1623,29 +1818,34 @@ async function runAiScan(mode, opts = {}) {
     };
 
     let scanResult = null;
+    let blockedReason = null;
     try {
       const res = await fetch(API_BASE + '/api/ai-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(40000),
+        signal: ac.signal,
       });
-      if (res.ok) {
+      if (res.status === 402) {
+        const errJson = await res.json().catch(() => ({}));
+        if (typeof errJson.points === 'number') document.getElementById('userPointsVal').textContent = errJson.points;
+        blockedReason = 'NO_POINTS';
+      } else if (res.status === 422) {
+        const errJson = await res.json().catch(() => ({}));
+        blockedReason = errJson.error || 'AI chưa xác nhận tín hiệu hợp lệ.';
+      } else if (res.ok) {
         const json = await res.json();
         if (json && json.entry && json.sl && (json.tp1 || json.tp2)) scanResult = json;
       }
     } catch (e) {
+      if (e && e.name === 'AbortError' && myScanSeq !== activeScanSeq) {
+        return; // bị hủy chủ động bởi dừng/chuyển chế độ/xóa
+      }
       console.warn('ai-scan fallback:', e.message);
     }
 
-    // Fallback thông minh: tính vùng kỹ thuật thực từ nến
-    if (!scanResult) {
-      scanResult = ChartEngine.buildLocalScanFallback(mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
-      scanResult.source = 'local-fallback';
-    }
-
-    // Nếu trong lúc gọi API user đã đổi mã/khung hoặc bấm dừng quét ngầm -> hủy kết quả cũ
-    if (currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
+    // Kiểm tra lại ngay sau khi fetch xong: nếu đã bị dừng/xóa/chuyển chế độ/đổi mã -> thoát ngay
+    if (myScanSeq !== activeScanSeq || currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
       stopScanAnim();
       return;
     }
@@ -1654,16 +1854,80 @@ async function runAiScan(mode, opts = {}) {
       return;
     }
 
+    // Nếu thiếu Point (402) hoặc AI trả tín hiệu không hợp lệ (422) -> dừng, không fallback bịa lệnh
+    if (blockedReason === 'NO_POINTS') {
+      stopScanAnim();
+      if (isAuto) stopAutoWatch(true);
+      appendAiMessage('assistant', '🪙 **Không đủ điểm Point** để quét AI. Vui lòng nạp thêm Point để tiếp tục.');
+      return;
+    }
+    if (blockedReason) {
+      stopScanAnim();
+      if (!isAuto) appendAiMessage('assistant', `⚠️ **Bỏ qua tín hiệu không hợp lệ:** ${blockedReason}`);
+      return;
+    }
+
+    // Fallback thông minh: tính vùng kỹ thuật thực từ nến
+    if (!scanResult) {
+      scanResult = ChartEngine.buildLocalScanFallback(mode, currentLabel, currentTimeframe, lastCandles, cachedVP, cachedPivots);
+      scanResult.source = 'local-fallback';
+    }
+    scanResult = sanitizeScanLevels(scanResult, atr);
+    if (!scanResult) {
+      stopScanAnim();
+      if (!isAuto) appendAiMessage('assistant', '⚠️ **Bỏ qua tín hiệu không hợp lệ:** hướng lệnh và loại lệnh mâu thuẫn hoặc chưa rõ ràng.');
+      return;
+    }
+
+    // Chống báo trùng & chống tốn Point khi quét ngầm mà AI trả lại đúng tín hiệu cũ
+    if (isAuto && activeWatch && (scanResult.duplicate || !isScanResultGenuinelyNew(mode, scanResult, activeWatch, atr))) {
+      activeWatch.lastDupKey = opts.candKey || '';
+      activeWatch.lastDupAt = Date.now();
+      stopScanAnim();
+      redrawOverlay();
+      return;
+    }
+
+    // Bảo đảm trừ Point thành công TRƯỚC khi hiển thị kết quả & bật theo dõi (fail-closed kể cả lỗi 402/500)
+    const isRealAi = scanResult.source === 'deepseek-ai';
+    const modeLabel = SCAN_MODE_NAMES[mode] || mode.toUpperCase();
+    if (isRealAi) {
+      if (scanResult.points_charged) {
+        if (typeof scanResult.points === 'number') document.getElementById('userPointsVal').textContent = scanResult.points;
+      } else {
+        const pay = await spendPointForScan(`${modeLabel} ${currentLabel} ${currentTimeframe}`);
+        if (!pay || !pay.ok) {
+          stopScanAnim();
+          if (isAuto) stopAutoWatch(true);
+          if (pay && pay.status === 402) {
+            appendAiMessage('assistant', '🪙 **Không đủ điểm Point** để quét AI. Vui lòng nạp thêm Point để tiếp tục.');
+          } else {
+            appendAiMessage('assistant', `⚠️ **Không thể xác thực/trừ Point** (HTTP ${pay ? pay.status : 0}) — đã hủy hiển thị kết quả để bảo đảm tính nhất quán.`);
+          }
+          return;
+        }
+      }
+    }
+
     // Bảo đảm tia Radar quét tối thiểu 900ms cho mượt mắt kể cả khi API trả về rất nhanh
     const elapsedScan = performance.now() - scanStartMs;
     if (elapsedScan < 900) await new Promise(r => setTimeout(r, 900 - elapsedScan));
+
+    // Kiểm tra lần cuối sau delay 900ms đề phòng user bấm dừng/xóa/chuyển chế độ đúng lúc chờ animation
+    if (myScanSeq !== activeScanSeq || currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
+      stopScanAnim();
+      return;
+    }
+    if (isAuto && (!activeWatch || activeWatch.mode !== mode || !activeWatch.timerId)) {
+      stopScanAnim();
+      return;
+    }
 
     currentAiScan = scanResult;
     aiScanVisible = true;
     document.getElementById('btnScanEye').textContent = '👁';
 
     // Cập nhật trạng thái Auto-Watch
-    const modeLabel = SCAN_MODE_NAMES[mode] || mode.toUpperCase();
     const lastBarNow = lastCandles.length ? lastCandles[lastCandles.length - 1] : last;
     if (!isAuto) {
       startAutoWatch(mode, scanResult);
@@ -1671,9 +1935,13 @@ async function runAiScan(mode, opts = {}) {
       activeWatch.count += 1;
       activeWatch.lastBarTime = lastBarNow ? lastBarNow.time : activeWatch.lastBarTime;
       activeWatch.lastCheckedBarTime = activeWatch.lastBarTime;
-      activeWatch.lastDir = scanResult.direction || activeWatch.lastDir;
+      activeWatch.lastCheckedPrice = lastBarNow ? lastBarNow.close : activeWatch.lastCheckedPrice;
+      activeWatch.lastDir = String(scanResult.direction || activeWatch.lastDir).toUpperCase();
       activeWatch.lastEntry = Number(scanResult.entry || activeWatch.lastEntry);
+      activeWatch.lastSl = Number(scanResult.sl || activeWatch.lastSl);
       activeWatch.lastPattern = scanResult.pattern_name || activeWatch.lastPattern;
+      activeWatch.lastDupKey = '';
+      activeWatch.lastDupAt = 0;
       if (activeWatch.count >= activeWatch.max && activeWatch.timerId) {
         clearInterval(activeWatch.timerId);
         activeWatch.timerId = null;
@@ -1694,17 +1962,14 @@ async function runAiScan(mode, opts = {}) {
     const autoPrefix = isAuto && activeWatch
       ? `🔔 **[QUÉT NGẦM · SIGNAL MỚI ${activeWatch.count}/${activeWatch.max}]**\n`
       : `📡 **[BẬT THEO DÕI NGẦM ${modeLabel} · 1/${MAX_WATCH_SIGNALS}]**\n`;
-    const srcHeader = scanResult.source === 'deepseek-ai'
+    const srcHeader = isRealAi
       ? `🧠 **DeepSeek AI (${scanResult.model_used || 'chat'})**${scanResult.confidence ? ` · Độ tin cậy **${scanResult.confidence}%**` : ''}`
-      : `⚙ **Chế độ dự phòng kỹ thuật** _(chưa kết nối /api/ai-scan)_`;
+      : `⚙ **Chế độ dự phòng kỹ thuật** _(không kết nối được AI — miễn phí, không trừ Point)_`;
     const warnLine = scanResult.news_warning ? `\n⚠️ **Cảnh báo tin đỏ:** ${scanResult.news_warning}` : '';
     const autoStopNote = (isAuto && activeWatch && activeWatch.count >= activeWatch.max)
       ? `\n\n✅ _Đã đủ ${activeWatch.max}/${activeWatch.max} signal trong phiên — hệ thống tự động dừng quét ngầm._`
       : '';
     appendAiMessage('assistant', `${autoPrefix}${srcHeader}${warnLine}\n\n${scanResult.analysis_text || ''}${autoStopNote}`);
-
-    // Trừ 1 Point nếu backend có bật quản lý Point
-    spendPointForScan(`${modeLabel} ${currentLabel} ${currentTimeframe}`);
 
     // Đọc AI Voice nếu đang bật
     if (aiVoiceEnabled && scanResult.voice_summary) {
@@ -1714,13 +1979,18 @@ async function runAiScan(mode, opts = {}) {
       showAndSpeakVoice(voiceTitle, scanResult.voice_summary);
     }
   } catch (err) {
-    stopScanAnim();
-    redrawOverlay();
-    console.error('runAiScan error:', err);
-    if (!isAuto) appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
+    if (myScanSeq === activeScanSeq) {
+      stopScanAnim();
+      redrawOverlay();
+      console.error('runAiScan error:', err);
+      if (!isAuto) appendAiMessage('assistant', `⚠️ Lỗi khi quét AI: ${err.message || err}`);
+    }
   } finally {
-    if (btn) btn.disabled = false;
-    updateWatchButtonsUI();
+    clearTimeout(reqTimeout);
+    if (activeScanAbort === ac) activeScanAbort = null;
+    if (myScanSeq === activeScanSeq) {
+      updateWatchButtonsUI();
+    }
   }
 }
 
@@ -1743,11 +2013,12 @@ async function spendPointForScan(desc) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account: getScanAccount(), cost: 1, description: desc }),
     });
-    if (r.ok) {
-      const d = await r.json();
-      if (typeof d.points === 'number') document.getElementById('userPointsVal').textContent = d.points;
-    }
-  } catch {}
+    const d = await r.json().catch(() => ({}));
+    if (typeof d.points === 'number') document.getElementById('userPointsVal').textContent = d.points;
+    return { ok: r.ok, status: r.status, data: d };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  }
 }
 
 async function createTelegramAlert() {

@@ -327,10 +327,19 @@
     const d = decimalsFor(symbol, price);
     const round = (n) => Number(n.toFixed(d));
 
-    const poc = vp ? vp.poc : price;
-    const vah = vp ? vp.vah : price + atr * 2;
-    const val = vp ? vp.val : price - atr * 2;
-    const isBull = price >= poc;
+    const hasVp = !!(vp && Number.isFinite(vp.poc));
+    const poc = hasVp ? vp.poc : price;
+    const vah = hasVp ? vp.vah : price + atr * 2;
+    const val = hasVp ? vp.val : price - atr * 2;
+    let isBull;
+    if (hasVp) {
+      isBull = price >= poc;
+    } else {
+      // Không có Volume Profile: xác định xu hướng theo chuỗi nến gần nhất thay vì mặc định BUY
+      const recent = candles.slice(-5);
+      const refOpen = recent.length ? recent[0].open : last.open;
+      isBull = price !== refOpen ? (price > refOpen) : (last.close >= last.open);
+    }
 
     if (mode === 'pattern') {
       const recentPivots = (pivots || []).slice(-6);

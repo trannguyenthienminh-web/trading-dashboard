@@ -1401,8 +1401,10 @@ function getCandleFreshnessError() {
   const barSec = Number(lastBar && lastBar.time ? lastBar.time : 0);
   if (barSec > 0) {
     const tfSec = TF_SECONDS[currentTimeframe] || 300;
-    // Chặt hơn theo đúng khung thời gian: M5 tối đa 12 phút, M1 tối đa 7 phút, H1 tối đa 2h2p
-    const maxBarAgeSec = weekendClosed ? (72 * 3600) : Math.max(tfSec * 2 + 120, 420);
+    // Khi thiếu tick_time (tick_time = 0) trong phiên mở cửa: siết ngưỡng tuổi nến xuống tối đa 1 khung + 60s (M5 = 6 phút)
+    const maxBarAgeSec = weekendClosed
+      ? (72 * 3600)
+      : (lastCandleTickTime > 0 ? Math.max(tfSec * 2 + 120, 420) : (tfSec + 60));
     const barAgeSec = refNowSec - barSec;
     if (barAgeSec > maxBarAgeSec) {
       return `Nến thị trường cuối cùng đã cũ (${Math.round(barAgeSec / 60)} phút trước) — tạm chặn quét AI để tránh tín hiệu lỗi thời.`;
@@ -1888,9 +1890,24 @@ async function runAiScan(mode, opts = {}) {
       return;
     }
 
-    // Bảo đảm trừ Point thành công TRƯỚC khi hiển thị kết quả & bật theo dõi (fail-closed kể cả lỗi 402/500)
+    // Chỉ chờ đủ 900ms hiệu ứng Radar khi CHƯA trừ Point (tránh cửa sổ trễ sau khi server đã trừ Point)
     const isRealAi = scanResult.source === 'deepseek-ai';
     const modeLabel = SCAN_MODE_NAMES[mode] || mode.toUpperCase();
+    if (!scanResult.points_charged) {
+      const elapsedScan = performance.now() - scanStartMs;
+      if (elapsedScan < 900) await new Promise(r => setTimeout(r, 900 - elapsedScan));
+      // Kiểm tra lại trước khi trừ Point dự phòng
+      if (myScanSeq !== activeScanSeq || currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
+        stopScanAnim();
+        return;
+      }
+      if (isAuto && (!activeWatch || activeWatch.mode !== mode || !activeWatch.timerId)) {
+        stopScanAnim();
+        return;
+      }
+    }
+
+    // Bảo đảm trừ Point thành công TRƯỚC khi hiển thị kết quả & bật theo dõi (fail-closed kể cả lỗi 402/500)
     if (isRealAi) {
       if (scanResult.points_charged) {
         if (typeof scanResult.points === 'number') document.getElementById('userPointsVal').textContent = scanResult.points;
@@ -1906,21 +1923,12 @@ async function runAiScan(mode, opts = {}) {
           }
           return;
         }
+        // Kiểm tra lại lần cuối sau spendPointForScan
+        if (myScanSeq !== activeScanSeq || currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
+          stopScanAnim();
+          return;
+        }
       }
-    }
-
-    // Bảo đảm tia Radar quét tối thiểu 900ms cho mượt mắt kể cả khi API trả về rất nhanh
-    const elapsedScan = performance.now() - scanStartMs;
-    if (elapsedScan < 900) await new Promise(r => setTimeout(r, 900 - elapsedScan));
-
-    // Kiểm tra lần cuối sau delay 900ms đề phòng user bấm dừng/xóa/chuyển chế độ đúng lúc chờ animation
-    if (myScanSeq !== activeScanSeq || currentSymbol !== reqSymbol || currentTimeframe !== reqTf) {
-      stopScanAnim();
-      return;
-    }
-    if (isAuto && (!activeWatch || activeWatch.mode !== mode || !activeWatch.timerId)) {
-      stopScanAnim();
-      return;
     }
 
     currentAiScan = scanResult;

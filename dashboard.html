@@ -1788,6 +1788,7 @@ async function runAiScan(mode, opts = {}) {
 
     const payload = {
       mode,
+      lang: (window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'en'),
       account: getScanAccount(),
       prev_signal: (isAuto && activeWatch) ? {
         direction: activeWatch.lastDir,
@@ -2126,10 +2127,21 @@ function showAndSpeakVoice(title, text) {
 function speakVietnamese(text) {
   if (!text) return;
   stopAllVoice();
+  const curLang = (window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'en');
   try {
-    // 1. Nếu trình duyệt (VD: Microsoft Edge) có sẵn giọng tiếng Việt thật (HoaiMy / vi-VN) thì dùng ngay
     if ('speechSynthesis' in window) {
       const voices = window.speechSynthesis.getVoices() || [];
+      if (curLang === 'en') {
+        const en = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-us'))
+                || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = en ? en.lang : 'en-US';
+        if (en) u.voice = en;
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+        return;
+      }
+      // Chế độ VI: nếu trình duyệt (VD: Microsoft Edge) có sẵn giọng tiếng Việt thật (HoaiMy / vi-VN) thì dùng ngay
       const vi = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('vi'));
       if (vi) {
         const u = new SpeechSynthesisUtterance(text);
@@ -2391,7 +2403,7 @@ async function refreshMarketAI() {
 // ── LANG SWITCHER INIT ───────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   const toggle = document.getElementById('langToggle'), menu = document.getElementById('langMenu'), codeEl = document.getElementById('currentCode');
-  const syncLang = () => { codeEl.textContent = (window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'vi').toUpperCase(); };
+  const syncLang = () => { codeEl.textContent = (window.ThienMinhGoldI18n ? window.ThienMinhGoldI18n.getCurrentLang() : 'en').toUpperCase(); };
   toggle.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('open'); });
   document.addEventListener('click', () => menu.classList.remove('open'));
   document.querySelectorAll('[data-lang-option]').forEach(opt => opt.addEventListener('click', () => { menu.classList.remove('open'); setTimeout(syncLang, 50); }));

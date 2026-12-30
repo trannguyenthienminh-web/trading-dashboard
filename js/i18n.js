@@ -19,8 +19,8 @@
 
 (function () {
   const STORAGE_KEY = "thienminhgold_lang";
-  const DEFAULT_LANG = "vi";
-  const SUPPORTED_LANGS = ["vi", "en"];
+  const DEFAULT_LANG = "en";
+  const SUPPORTED_LANGS = ["en", "vi"];
 
   let translations = {};
   let currentLang = DEFAULT_LANG;
@@ -29,9 +29,9 @@
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && SUPPORTED_LANGS.includes(stored)) return stored;
 
-    // Fallback: đoán theo ngôn ngữ trình duyệt nếu chưa từng chọn
-    const browserLang = navigator.language.slice(0, 2);
-    return SUPPORTED_LANGS.includes(browserLang) ? browserLang : DEFAULT_LANG;
+    // English-First: chỉ tự chuyển sang VI nếu trình duyệt người dùng đặt rõ tiếng Việt
+    const browserLang = (navigator.language || "en").slice(0, 2).toLowerCase();
+    return browserLang === "vi" ? "vi" : DEFAULT_LANG;
   }
 
   async function loadTranslations(lang) {
